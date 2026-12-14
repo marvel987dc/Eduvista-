@@ -1,0 +1,206 @@
+---
+interface Props { preview?: boolean }
+const { preview = false } = Astro.props
+---
+<section class="student-directory" aria-label="Find students" data-preview={preview ? "yes" : "no"}>
+  {preview && <div class="student-preview-title"><h2>Meet the students</h2><a href="/network/">View student network ↗</a></div>}
+  <div class="student-search" hidden={preview}>
+    <label for="student-term">Find a student</label>
+    <input id="student-term" type="search" placeholder="Try Waterloo, computer science or Montréal" />
+    <label for="student-filter">Show</label>
+    <select id="student-filter">
+      <option value="all">All students</option>
+      <option value="verified">Verified ambassadors</option>
+      <option value="saved">Saved students</option>
+    </select>
+  </div>
+  <p id="student-status" role="status" hidden={preview}></p>
+  <p id="student-access"></p>
+  <div class="student-grid"></div>
+  <dialog class="student-dialog" aria-labelledby="student-dialog-title">
+    <form method="dialog"><button aria-label="Close profile">Close ×</button></form>
+    <div class="student-details"></div>
+  </dialog>
+  <noscript>Enable JavaScript to search student profiles.</noscript>
+</section>
+<script>
+  import { db } from './db.js'
+  import { schools } from './catalog.js'
+  import { rankStudents, exampleStudents } from './student-match.js'
+  const directory = document.querySelector('.student-directory')
+  if (directory) {
+    const input = directory.querySelector<HTMLInputElement>('#student-term')!
+    const filter = directory.querySelector<HTMLSelectElement>('#student-filter')!
+    const grid = directory.querySelector('.student-grid')!
+    const status = directory.querySelector('#student-status')!
+    const access = directory.querySelector('#student-access')!
+    let live = []
+    const saved = new Set<string>()
+    let userId = ''
+    function element(tag, value = '', className = '') {
+      const node = document.createElement(tag)
+      node.textContent = value
+      node.className = className
+      return node
+    }
+    function action(label, href) {
+      const a = document.createElement('a')
+      a.textContent = label
+      a.href = href
+      return a
+    }
+    const preview = directory.getAttribute('data-preview') === 'yes'
+    const dialog = directory.querySelector<HTMLDialogElement>('.student-dialog')!
+    const details = dialog.querySelector('.student-details')!
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) {
+        const bounds = dialog.getBoundingClientRect()
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close()
+      }
+    })
+    function schoolLinks(student) {
+      const list = element('div','','student-school-links')
+      for (const slug of student.slug.split(' ').filter(Boolean)) {
+        const school = schools.find(s => s.slug === slug)
+        if (school) list.append(action(school.name, '/?school=' + encodeURIComponent(slug) + '#explore'))
+      }
+      return list
+    }
+    function openProfile(student) {
+      const title = element('h2', student.name)
+      title.id = 'student-dialog-title'
+      details.replaceChildren(element('small',student.example ? 'Fictional student profile' : student.verified ? 'Verified ambassador' : 'Student'),title)
+      if (student.program) details.append(element('strong', student.program))
+      details.append(schoolLinks(student))
+      if (student.bio) details.append(element('p', student.bio))
+      if (student.example) {
+        for (const [i, label] of ['Living in Canada','My experience at school','My recommendation'].entries()) {
+          details.append(element('h3',label),element('p',student.experience[i]))
+        }
+        details.append(element('p','This example cannot receive messages. You can contact registered students in the network.','student-demo-note'))
+        if (preview) details.append(action('Browse students','/network/'))
+      } else {
+        details.append(action('Message ' + student.name,'/messages/?to=' + encodeURIComponent(student.id)))
+      }
+      dialog.showModal()
+    }
+    function card(student) {
+      const item = element('article', '', 'student-tile')
+      const head = element('div', '', 'student-head')
+      const avatar = element('div', student.name.split(/\s+/).slice(0,2).map(part=>part[0]).join(''), 'student-avatar')
+      if (student.photo) {
+        const image = new Image()
+        image.alt = ''
+        image.loading = 'lazy'
+        image.referrerPolicy = 'no-referrer'
+        image.onerror = () => image.remove()
+        image.src = student.photo
+        avatar.append(image)
+      }
+      const info = element('div')
+      const kind = student.example ? 'Example profile' : student.verified ? 'Verified ambassador' : 'Student'
+      info.append(element('small', kind),element('h2', student.name),element('p', student.city || 'Student network'))
+      head.append(avatar,info)
+      const study = element('div','','student-study')
+      study.append(element('strong',student.program || 'Program unlisted'))
+      if (student.school) study.append(schoolLinks(student))
+      item.append(head,study)
+      if (student.bio) item.append(element('p',student.bio))
+      const tags = element('div','','student-tags')
+      student.topics.forEach(topic => tags.append(element('span', topic)))
+      if (tags.childElementCount) item.append(tags)
+      const open = document.createElement('button')
+      open.type = 'button'
+      open.textContent = 'View profile'
+      open.setAttribute('aria-label','View profile for ' + student.name)
+      open.setAttribute('aria-haspopup','dialog')
+      open.onclick = () => openProfile(student)
+      item.append(open)
+      if (!student.example) {
+        const actions = element('div','','student-actions')
+        const save = document.createElement('button')
+        save.type = 'button'
+        save.textContent = saved.has(student.id) ? 'Unsave' : 'Save'
+        save.onclick = async () => {
+          save.disabled = true
+          try {
+            const table = db.from('favorites')
+            const values = {owner:userId, student:student.id}
+            const {error} = await (saved.has(student.id) ? table.delete().match(values) : table.insert(values))
+            if (error) throw error
+            if (saved.has(student.id)) saved.delete(student.id)
+            else saved.add(student.id)
+            draw()
+          } catch { status.textContent = 'Could not update saved students. Please try again.' }
+          finally { save.disabled = false }
+        }
+        actions.append(action('Message student', '/messages/?to=' + encodeURIComponent(student.id)), save)
+        item.append(actions)
+      }
+      return item
+    }
+    function draw() {
+      const people = [...live, ...exampleStudents].filter(s => filter.value === 'verified' ? s.verified : filter.value === 'saved' ? saved.has(s.id) : true)
+      const results = rankStudents(people, input.value)
+      status.textContent = results.length ? results.length + (results.length === 1 ? ' student' : ' students') + (input.value.trim() ? ' · Best matches first' : '') : 'No matches. Try a different school, program or filter.'
+      grid.replaceChildren(...(preview ? results.slice(0,3) : results).map(card))
+    }
+    async function load() {
+      if (!db) return
+      const {data,error} = await db.auth.getSession()
+      if (error) throw error
+      userId = data.session?.user.id || ''
+      if (!userId) {
+        access.append(action('Sign in', '/account/'), ' to meet and message registered students.')
+        return
+      }
+      const [profiles,badges,favorites] = await Promise.all([
+        db.from('profiles').select('id,name,bio,program').eq('visible',true).neq('id',userId).order('name'),
+        db.from('ambassadors').select('user_id,school'),
+        db.from('favorites').select('student').eq('owner',userId)
+      ])
+      for (const result of [profiles,badges,favorites]) if (result.error) throw result.error
+      favorites.data.forEach(f=>saved.add(f.student))
+      live = profiles.data.map(p=>{
+        const slugs = badges.data.filter(b=>b.user_id === p.id).map(b=>b.school)
+        const institutions = schools.filter(s=>slugs.includes(s.slug))
+        return {...p,school:institutions.map(s=>s.name).join(' · '),slug:slugs.join(' '),city:institutions.map(s=>s.city).join(' · '),verified:!!slugs.length,example:false,topics:[]}
+      })
+      access.append(action('Edit my profile', '/account/'))
+      draw()
+    }
+    input.addEventListener('input', draw)
+    filter.addEventListener('change', draw)
+    if (!preview) input.value = new URLSearchParams(location.search).get('q') || ''
+    draw()
+    if (!preview) load().catch(()=>{ access.textContent = 'Registered profiles could not be loaded. Refresh to try again.' })
+  }
+</script>
+<style is:global>
+.student-directory .student-search {display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr);align-items:center;gap:.45rem 1rem;padding:1.3rem;background:#fff;border:1px solid #dedbe4;border-radius:18px}
+.student-search label {font-weight:700;font-size:.88rem}.student-search input{grid-area:2/1}.student-search select{grid-area:2/2}
+.student-directory #student-status,.student-directory #student-access {margin:1rem 0;color:#52485c}
+.student-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:1rem}
+.student-grid .student-tile {display:flex;flex-direction:column;gap:1rem;border:1px solid #dedbe4;border-radius:20px;padding:1.35rem;background:#fff;color:#1f1a25;overflow-wrap:anywhere;box-shadow:0 5px 15px #20152808}
+.student-head {display:flex;gap:1rem;align-items:center}.student-head small {font-size:.72rem;color:#55458a;font-weight:700}.student-head h2{font-size:1.4rem;margin:.2rem 0}.student-head p,.student-tile p{margin:0}
+.student-avatar {position:relative;overflow:hidden;flex:0 0 72px;height:78px;display:grid;place-items:center;border-radius:23px;background:#dad6f7;color:#423964;font-weight:bold;font-size:1.25rem}
+.student-avatar img {width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.student-study {display:grid;gap:.25rem;background:#f4f1fb;border-radius:12px;padding:.8rem 1rem}.student-study span,.student-head p {font-size:.88rem;color:#514b59}
+.student-tags,.student-actions {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:auto;align-items:center}
+.student-tags span {font-size:.8rem;border-radius:20px;padding:.2rem .65rem;background:#e3f6f3;color:#304744}
+.student-actions a {margin-right:auto}
+@media(max-width:530px){.student-directory .student-search{display:flex;align-items:stretch;flex-direction:column}.student-search select{width:100%}}
+.student-preview-title {display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin:0 0 1rem}
+.student-directory [hidden] {display:none}
+.student-tile>button {align-self:flex-start}
+.student-dialog {color:#1f1a25;background:#fff;border:1px solid #d5d1df;border-radius:22px;width:min(92vw,580px);max-height:82vh;padding:clamp(1rem,4vw,2rem);box-shadow:0 20px 90px #1f1a2533}
+.student-dialog::backdrop {background:#1f1a2599}
+.student-dialog form {display:flex;justify-content:flex-end}
+.student-details {display:grid;gap:.65rem}
+.student-details h2,.student-details h3,.student-details p {margin:0}
+.student-details h3 {margin:.6rem 0 0;font-size:1.05rem}
+.student-details small {color:#59468e;font-weight:700}
+.student-demo-note {padding:.7rem;background:#f2eef9;border-radius:10px;font-size:.9rem}
+.student-school-links {display:flex;flex-wrap:wrap;gap:.5rem}
+.student-school-links a {font-size:.9rem}
+</style>

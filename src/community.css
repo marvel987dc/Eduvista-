@@ -1,0 +1,25 @@
+#community { --account-line: #dcd9e3; --account-ink: #211c2c; }
+#community [role=status]:not(:empty) { background: #f0edf9; border-radius: .9rem; padding: .8rem 1rem; color: #41364d; margin-block: .75rem; }
+#community .auth-form, #community .profile-editor { isolation: isolate; position: relative; overflow: hidden; width: min(100%, 37rem); padding: clamp(1.5rem, 4vw, 3rem); color: var(--account-ink); background: #fff; border: 1px solid var(--account-line); border-radius: 1.5rem; box-shadow: 0 12px 42px #32274712; gap: 1.25rem; }
+#community .auth-form { margin-inline: auto; }
+#community .auth-form::before, #community .profile-editor::before { content: ''; position: absolute; inset: 0 0 auto; height: .45rem; background: linear-gradient(90deg,#b8b3e9 0 54%,#78e0dc 54% 82%,#fde74c 82%); }
+#community .auth-form h2, #community .profile-editor h2 { margin: 0; line-height: 1.07; letter-spacing: -.04em; }
+#community .auth-form h2 { font-size: clamp(1.85rem, 4vw, 2.6rem); }
+#community .auth-form .muted { margin: -.5rem 0 .25rem; }
+#community .auth-form label, #community .profile-editor label, #community .auth-form .stack { gap: .4rem; font-weight: 650; }
+#community .auth-form input, #community .profile-editor input:not([type=checkbox]), #community .profile-editor textarea { box-sizing: border-box; width: 100%; min-height: 3rem; border: 1px solid #b9b5c0; border-radius: .78rem; padding: .75rem .95rem; font: inherit; font-weight: 400; background: #fff; }
+#community .password-field { position: relative; }
+#community .password-field input { padding-right: 4.5rem; }
+#community button.password-toggle { position: absolute; inset: 3px 3px 3px auto; align-self: stretch; background: transparent; font-size: .85rem; color: #433754; }
+#community .auth-form button[type=submit] { width: 100%; min-height: 3rem; }
+#community .auth-switch, #community .profile-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+#community .auth-switch { justify-content: center; }
+#community button.account-link { background: transparent; color: #493787; padding: .35rem; text-decoration: underline; }
+#community .profile-editor { width: min(100%, 48rem); }
+#community .profile-heading { gap: .9rem; }
+#community .member-initials { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 1.15rem; background: #b8b3e9; color: #211c2c; font-size: 1.2rem; font-weight: bold; }
+#community .profile-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+#community .visibility-setting { border-radius: .9rem; padding: 1rem; background: #f3f2f7; }
+#community .visibility-setting p { margin: .3rem 0 0; }
+#community .profile-editor .row button[type=button] { background: transparent; color: #44394f; text-decoration: underline; }
+#community label[hidden] {display:none} #community select {width:100%; padding:.75rem; color:inherit; border:1px solid #b9b5c0; border-radius:.78rem; background:white; font:inherit;}

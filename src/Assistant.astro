@@ -1,0 +1,55 @@
+---
+const cloudEnabled = import.meta.env.PUBLIC_GEMINI_ENABLED === "true"
+const prompts = ['How do I find housing?', 'What should I budget for?', 'Where can I study software engineering?']
+---
+<div class="ev-assistant" >
+  <section id="ev-assistant-panel" class="panel" hidden aria-label="EduVista assistant">
+    <div class="topline">
+      <span class="spark" aria-hidden="true">✦</span>
+      <div><strong>EduVista assistant</strong><small>Canadian education &amp; student life</small></div>
+      <button type="button" class="dismiss" aria-label="Close assistant">×</button>
+    </div>
+    <div class="position-tools"><small id="ev-move-help">Drag the launcher or use its arrow keys.</small><button type="button" class="reset-position">Reset position</button></div><div class="conversation">
+      <h2>How can I help?</h2>
+      <p>Ask about a campus, your study plans or settling into Canada.</p>
+      <div class="prompt-list">{prompts.map(prompt => <button type="button" data-question={prompt}>{prompt} ↗</button>)}</div>
+      <div class="answers" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text"></div>
+    </div>
+    <form class="composer">
+      <label for="ev-question">Your question</label>
+      <div><input type="text" id="ev-question" name="question" placeholder="Ask EduVista…" required maxlength="300" autocomplete="off"/>
+      <button aria-label="Send question" class="send">↑</button></div>
+      <small>Answers link to official sources.</small>{cloudEnabled && <label class="opt"><input type="checkbox" name="cloud"/> Use Gemini for this question (signed-in users)</label>}
+    </form>
+  </section>
+  <button type="button" class="launcher" title="Drag to move. Use arrow keys to adjust or Home to reset." aria-describedby="ev-move-help" aria-controls="ev-assistant-panel" aria-expanded="false"><span aria-hidden="true">✦</span> Ask EduVista</button>
+</div>
+<script>import './assistant.js'</script>
+<style>
+.ev-assistant { --ev-dark:#1f1a25;--ev-mint:#78e0dc;--ev-soft:#eeebfb;color:var(--ev-dark);font-family:inherit }
+.ev-assistant [hidden]{display:none!important}
+.launcher,.panel:not(.inline){position:fixed;left:max(1rem,env(safe-area-inset-left));z-index:60}
+.launcher{touch-action:none;user-select:none;bottom:max(1rem,env(safe-area-inset-bottom));border:1px solid #ffffff44;background:var(--ev-dark);color:white;display:flex;align-items:center;gap:.6rem;box-shadow:0 6px 22px #241b3630;font-weight:700;border-radius:999px;padding:.7rem 1.1rem .7rem .7rem;cursor:pointer}
+.launcher span,.spark{display:grid;place-items:center;color:var(--ev-dark);background:var(--ev-mint);border-radius:50%;width:1.9rem;height:1.9rem;font-size:1.15rem}
+.panel{display:flex;flex-direction:column;overflow:hidden;margin:0;padding:0;background:white;border:1px solid #dfdbe5;border-radius:22px;box-shadow:0 12px 46px #231a3328;line-height:1.45;text-align:left}
+.panel:not(.inline){bottom:calc(max(1rem,env(safe-area-inset-bottom)) + 4rem);width:min(390px,calc(100vw - 2rem));max-height:calc(100dvh - 6rem)}
+.panel.inline{position:relative;max-width:810px;width:100%;box-shadow:0 6px 25px #231a330c}
+.topline{display:flex;align-items:center;gap:.75rem;padding:1rem 1.2rem;color:white;background:var(--ev-dark)}
+.topline small{display:block;color:#e2dced;font-size:.75rem;letter-spacing:normal}
+.dismiss{margin-left:auto;background:transparent;color:white;border:0;font-size:1.6rem;padding:.25rem .4rem}
+.conversation{overflow:auto;overscroll-behavior:contain;padding:1.25rem;background:linear-gradient(140deg,#f8f6fd,white 70%);min-height:0}
+.inline .conversation{max-height:55vh}
+.conversation h2{font-size:1.45rem;color:var(--ev-dark);margin:0 0 .35rem}
+.conversation p{margin:0;font-size:.92rem}
+.prompt-list{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}
+.prompt-list button{padding:.45rem .7rem;border-radius:12px;background:white;border:1px solid #c7c1d6;color:var(--ev-dark);font-size:.8rem;text-align:left}
+.answers :global(.bubble){margin-top:.8rem;padding:.75rem .95rem;background:#f1eff5;border-radius:14px;overflow-wrap:anywhere}
+.answers :global(.user){margin-left:12%;background:var(--ev-soft)}
+.answers :global(a){display:block;color:#43346e;margin-top:.35rem;text-decoration:underline;font-size:.85rem}
+.composer{border-top:1px solid #e6e2eb;padding:.8rem 1rem;background:white}
+.composer label{display:block;font-size:.8rem;font-weight:650}
+.composer div{display:flex;gap:.5rem;align-items:center}
+.composer input{background:white;color:var(--ev-dark);border:1px solid #b9b1c6;border-radius:12px;padding:.65rem .85rem;width:100%;min-width:0;font:inherit}
+.send{border:0;border-radius:50%;background:var(--ev-dark);color:white;width:2.55rem;height:2.55rem;padding:0;font-size:1.25rem;flex-shrink:0}
+.composer small{display:block;letter-spacing:normal;font-size:.72rem;color:#62596c;margin-top:.45rem}
+.position-tools{display:flex;align-items:center;justify-content:space-between;padding:.45rem 1rem;background:#edeaf5;gap:.5rem}.position-tools small,.position-tools button{font-size:.72rem}.position-tools button{background:transparent;text-decoration:underline;border:0;color:#403653;padding:.25rem}.composer .opt{font-size:.75rem;margin-top:.45rem}.opt input{width:auto}.panel:not(.inline){overflow-y:auto}.conversation{flex:1 1 auto}</style>

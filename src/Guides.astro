@@ -1,0 +1,116 @@
+---
+const housing = [
+  [
+    "Campus residence",
+    "UBC · Vancouver",
+    "CAD 14,088.32",
+    "Shared room, Sep 5, 2026 to Apr 28, 2027",
+    "At Totem Park, the room costs $6,376 and the required meal plan costs $7,712.32. Internet and utilities are included.",
+    "A campus room suits students who want dining halls and classes close by. Check the move-out date before budgeting for the summer.",
+    "https://vancouver.housing.ubc.ca/costs/costs-and-fees/fees-by-residence/totem-park/"
+  ],
+  [
+    "Homestay",
+    "Langara College · Vancouver",
+    "CAD 1,300",
+    "Per month in the college’s sample budget",
+    "A host provides a furnished bedroom and meals. Langara budgets a separate $550 placement fee. Eight months at that example rate plus placement comes to $10,950.",
+    "Ask about dietary needs, the commute, shared spaces and the host’s daily routine before confirming a placement.",
+    "https://langara.ca/student-services/enrolment-services/tuition-fees/international-student-tuition-fees"
+  ],
+  [
+    "Off-campus rental",
+    "University of Waterloo · Waterloo",
+    "CAD 3,800–7,900",
+    "Four-month term in a 2026 university report",
+    "This planning range includes utilities and works out to $950–1,975 per month. Groceries are a separate expense. An individual room or apartment may cost more or less.",
+    "Compare the total lease length, roommate arrangements and transit costs. Ask which utilities are included in the actual lease.",
+    "https://uwaterloo.ca/about/sites/default/files/uploads/documents/accessibilitycopy_ey_uwaterloo_socioeconomic-impact_report_20260406.pdf#page=15"
+  ]
+]
+const tuition = [
+  [
+    "Centennial College",
+    "Software Engineering Technology · School estimate",
+    "CAD 19,167",
+    "First year, two semesters. Centennial publishes this international tuition estimate for Engineering Technology and Applied Science. Ancillary fees are extra. Fast-track entry can change the applicable year.",
+    "https://www.centennialcollege.ca/admissions/tuition-and-fees/tuition-information/"
+  ],
+  [
+    "University of British Columbia",
+    "Computer Science · Vancouver",
+    "CAD 53,082",
+    "First-year tuition for 30 credits at $1,769.40 per credit for international students starting in 2026 Summer Session or later. Allow extra for student fees and books.",
+    "https://students.ubc.ca/finances/tuition-fees/undergraduate-tuition-fees/"
+  ],
+  [
+    "University of Waterloo",
+    "Software Engineering",
+    "CAD 75,000",
+    "Estimated tuition and incidental fees for two full-time study terms starting September 2026. Waterloo lists $1,500 for books and supplies separately. Check the additional co-op fee for your term.",
+    "https://uwaterloo.ca/future-students/financing/tuition"
+  ],
+  [
+    "McGill University",
+    "Computer Science · BA & Sc degree rate",
+    "CAD 56,000.10",
+    "Annual tuition for the BA & Sc cohort entering Fall 2026. Budget separately for required student fees and insurance. Students admitted to a different degree use that degree’s schedule.",
+    "https://www.mcgill.ca/student-accounts/files/student-accounts/new_intl_ugrad_degree_students_admitted_2026-27_0.pdf#page=6"
+  ]
+]
+const permitBase = 'https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit/'
+---
+<div class="guidebook">
+  <nav class="jump" aria-label="Student life topics">
+    <a href="#housing">Housing</a><a href="#tuition">Tuition fees</a><a href="#permits">Study permits</a>
+  </nav>
+  <section id="housing">
+    <h2>Where could you live?</h2>
+    <p>Compare three Canadian housing options. Each example uses the institution’s own location and contract period. All prices are in Canadian dollars.</p>
+    <div class="housing-list">{housing.map(([name,place,price,unit,includes,consider,url],i) => (
+      <article class:list={['stay', 'colour-'+i]}>
+        <p class="place">{place}</p><h3>{name}</h3><p class="amount">{price}</p><p class="period">{unit}</p>
+        <details><summary>Costs and daily life</summary><p>{includes}</p><p>{consider}</p><a href={url}>Read the published figures ↗</a></details>
+      </article>
+    ))}</div>
+  </section>
+  <section id="tuition">
+    <h2>What will your program cost?</h2><p>Open a school for its 2026–27 international undergraduate fee example. Compare the course load and what each figure includes before building your budget.</p>
+    <div class="fees">{tuition.map(([school,program,amount,scope,url]) => (
+      <details><summary><span><strong>{school}</strong><small>{program}</small></span><b>{amount}</b></summary><div><p>{scope}</p><a href={url}>View the official fee schedule ↗</a></div></details>
+    ))}</div>
+  </section>
+  <section id="permits">
+    <h2>Prepare your study permit application</h2><p>For students planning to apply from outside Canada. Start with your admission documents, then follow IRCC’s instructions for your country of residence.</p>
+    <ol class="steps">
+      <li><div><h3>Confirm your school and offer</h3><p>Find the campus on the designated learning institution list and get your letter of acceptance. Check the program and start date against your offer.</p><a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit/prepare/designated-learning-institutions-list.html">Check the DLI list ↗</a></div></li>
+      <li><div><h3>Check the provincial document requirement</h3><p>Use IRCC’s questions to see whether you need a provincial or territorial attestation letter or qualify for an exemption. For Quebec, check the CAQ requirements and the wording your attestation needs.</p><a href={permitBase+'get-documents/provincial-attestation-letter.html'}>Check your attestation requirement ↗</a></div></li>
+      <li><div><h3>Gather proof of funds and identity</h3><p>Prepare your passport and proof that you can cover tuition, living expenses and transportation. Use IRCC’s current financial table for your family size and application date. Quebec has separate financial requirements.</p><a href={permitBase+'get-documents/financial-support.html'}>Find the current financial requirements ↗</a></div></li>
+      <li><div><h3>Submit and follow your account</h3><p>Complete the online application, upload the documents on your personalized checklist and pay the applicable fees. Follow any biometrics or medical exam instructions sent by IRCC.</p><a href={permitBase+'apply.html'}>Open the IRCC application instructions ↗</a></div></li>
+    </ol>
+  </section>
+</div>
+<style>
+.guidebook { display:grid;gap:clamp(2rem,5vw,4rem);max-width:1120px }
+.guidebook section {margin:0;scroll-margin-top:6rem}
+.jump {display:flex;flex-wrap:wrap;gap:.5rem}
+.jump a {padding:.55rem 1rem;background:#fff;border:1px solid #d9d4df;border-radius:2rem;color:#292132;text-decoration:none}
+.jump a:hover,.jump a:focus-visible {background:#e5e1f6}
+.guidebook section>p {max-width:76ch;color:#51475a;margin:.7rem 0 1.3rem}
+.housing-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));align-items:start;gap:.9rem}
+.stay {border:1px solid #ded9e3;border-radius:20px;background:white;padding:1.3rem;overflow-wrap:anywhere}
+.colour-0 {background:#e9e5f8}.colour-1 {background:#d6f4f0}.colour-2 {background:#fff6ba}
+.place,.period {font-size:.87rem}.amount {font-size:1.5rem;letter-spacing:-.04em;font-weight:750;margin-top:1.2rem}
+.stay h3 {margin-top:.5rem}.stay details {margin-top:1rem;border-top:1px solid #1f1a2524;padding-top:.7rem}
+summary {cursor:pointer;font-weight:650}.guidebook details p {margin:.6rem 0}
+.fees {display:grid;gap:.5rem}.fees details {border:1px solid #ded9e3;background:white;border-radius:14px;padding:.8rem 1rem}
+.fees summary {display:flex;align-items:center;gap:.7rem}.fees summary span {flex:1}.fees small {display:block;font-weight:450;letter-spacing:normal}
+.fees summary:after {content:'+';font-size:1.25rem}.fees details[open] summary:after {content:'−'}.fees details>div {padding:.5rem 0}
+.guidebook details a,.steps a {font-size:.92rem}
+.steps {counter-reset:step;list-style:none;display:grid;margin:0;padding:0;max-width:80ch}
+.steps li {counter-increment:step;display:flex;align-items:flex-start;gap:1rem;padding:1rem 0;border-top:1px solid #d9d4df}
+.steps li:before {content:counter(step);width:2rem;line-height:2rem;text-align:center;border-radius:.7rem;background:#e5e1f6;flex:none;font-weight:700}
+.steps p {margin:.4rem 0}
+@media(max-width:470px){.fees summary{flex-wrap:wrap}.fees summary span{flex-basis:100%}.fees summary:after{margin-left:auto}}
+</style>
+

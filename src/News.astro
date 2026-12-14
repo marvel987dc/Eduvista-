@@ -1,0 +1,81 @@
+---
+import { schools } from './catalog.js'
+
+const stories = [
+  {
+    school: 'canada', publisher: 'Immigration, Refugees and Citizenship Canada', date: '2026-12-01',
+    title: 'Canada publishes its 2027 international student allocations',
+    summary: 'Read the federal notice on study permit allocations and provincial or territorial attestation letters.',
+    url: 'https://www.canada.ca/en/immigration-refugees-citizenship/news/notices/2027-provincial-territorial-allocations-international-student-cap.html'
+  },
+  {
+    school: 'centennial', date: '2026-10-13', title: 'Centennial student represents Canada in autobody repair',
+    summary: 'At WorldSkills Shanghai, competitors repaired crash-damaged vehicles against manufacturing and safety standards.',
+    url: 'https://www.centennialcollege.ca/news/2026/october/13/centennial-college-autobody-student-represents-canada-at-worldskills-shanghai-2026'
+  },
+  {
+    school: 'waterloo', date: '2026-12-04', title: 'Waterloo students take a lab experiment into reduced gravity',
+    summary: 'Engineering and science students flew aboard a Falcon 20 aircraft to test how powdered materials move.',
+    url: 'https://uwaterloo.ca/news/news/lab-concept-live-experiments-aboard-speeding-falcon-20'
+  },
+  {
+    school: 'ubc', date: '2026-12-04', title: 'Three UBC scientists share an international ocean research prize',
+    summary: 'The VinFuture Grand Prize recognizes research on the ocean and how people depend on it.',
+    url: 'https://news.ubc.ca/2026/12/three-ubc-researchers-win-prestigious-vinfuture-grand-prize-for-ocean-research/'
+  },
+  {
+    school: 'mcgill', date: '2026-12-10', title: 'McGill researchers develop a smaller synthetic mRNA platform',
+    summary: 'A research team is investigating how smaller molecules could simplify production of personalized cancer vaccines.',
+    url: 'https://www.mcgill.ca/newsroom/channels/news/mcgill-scientists-develop-new-mini-mrna-platform-accelerate-personalized-cancer-vaccines-375971'
+  }
+]
+const dates = new Intl.DateTimeFormat('en-CA',{month:'long', day:'numeric', year:'numeric', timeZone:'UTC'})
+---
+<div class="news-list">
+  {stories.map(story => (
+    <article class="news-story" data-news-school={story.school} hidden={story.school !== 'canada'}>
+      <div class="news-byline"><strong>{story.school === 'canada' ? 'Canada' : schools.find(s => s.slug === story.school)?.name}</strong><time datetime={story.date}>{dates.format(new Date(story.date))}</time></div>
+      <h2><a href={story.url}>{story.title}</a></h2><p>{story.summary}</p>
+      <a class="news-source" href={story.url}>{story.publisher || schools.find(s => s.slug === story.school)?.name} ↗</a>
+    </article>
+  ))}
+  <aside class="news-pref"><div><h2>Your campus news</h2><p id="news-status" aria-live="polite">Sign in and choose an institution to see its news.</p></div><a href="/account/">Account preferences ↗</a></aside>
+</div>
+<script>
+  import { db } from './db.js'
+  import { schools } from './catalog.js'
+  async function showCampusNews() {
+    if (!db) return
+    const status = document.querySelector<HTMLElement>('#news-status')
+    if (!status) return
+    try {
+      const {data, error: authError} = await db.auth.getSession()
+      if (authError) throw authError
+      if (!data.session) return
+      const {data: pref, error} = await db.from('news_preferences').select('school').eq('user_id',data.session.user.id).maybeSingle()
+      if (error) throw error
+      const school = schools.find(s => s.slug === pref?.school)
+      status.textContent = school ? 'Following '+school.name : 'Choose an institution in your account to follow its news.'
+      document.querySelectorAll<HTMLElement>('[data-news-school]').forEach(card => {
+        card.hidden = card.dataset.newsSchool !== 'canada' && card.dataset.newsSchool !== school?.slug
+      })
+    } catch {
+      status.textContent = 'Campus preferences could not be loaded. Try again after refreshing.'
+    }
+  }
+  showCampusNews()
+</script>
+<style>
+  .news-list { display:grid; gap:1.4rem; }
+  .news-story { background:white; border:1px solid #d8d4e0; border-radius:1.5rem; padding:clamp(1.4rem,3.5vw,3rem); display:grid; justify-items:start; gap:1rem; }
+  .news-story[hidden] { display:none; }
+  .news-byline { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; font-size:.85rem; color:#514960; }
+  .news-byline strong { background:#dbf7f2; color:#25443f; border-radius:1rem; padding:.3rem .8rem; }
+  .news-story h2 { max-width:29ch; margin:0; line-height:1.13; }
+  .news-story h2 a { text-decoration:none; }
+  .news-story h2 a:hover { text-decoration:underline; }
+  .news-story p { max-width:65ch; }
+  .news-source { color:#463a69; }
+  .news-pref { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; border-radius:1.2rem; padding:1.5rem; background:#e8e5f5; }
+  .news-pref h2 { font-size:1.25rem; }
+</style>

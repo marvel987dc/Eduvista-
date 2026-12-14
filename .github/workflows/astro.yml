@@ -1,0 +1,44 @@
+name: Astro checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: test -s dist/index.html && test -s dist/account/index.html && test -s dist/messages/index.html
+      - name: Browser smoke test
+        run: |
+          npm install --no-save --no-audit --no-fund playwright-core
+          python3 -m http.server 4173 --directory dist &
+          node tests/browser.mjs
+  policies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise RLS in disposable PostgreSQL with a minimal Auth fixture
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon;
+          create role authenticated;
+          create schema auth;
+          create table auth.users(id uuid primary key);
+          create function auth.uid() returns uuid language sql stable as $$
+            select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+          $$;
+          grant usage on schema auth to authenticated, anon;
+          SQL
+          for migration in supabase/migrations/*.sql; do sudo -u postgres psql -v ON_ERROR_STOP=1 < "$migration"; done
+          sudo -u postgres psql -v ON_ERROR_STOP=1 < supabase/tests/authorization.sql

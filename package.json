@@ -1,0 +1,16 @@
+{
+  "name": "eduvista",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test tests/catalog.test.js"
+  },
+  "dependencies": {
+    "astro": "^5.16.6",
+    "@supabase/supabase-js": "^2.80.0",
+    "@huggingface/transformers": "^3.8.1"
+  }
+}
