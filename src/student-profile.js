@@ -1,4 +1,5 @@
 import {db} from './db.js'
+import {publicProfileFields,isPhoto,mapsLink} from './profile-public.js'
 import {schools} from './catalog.js'
 import {exampleStudents} from './student-match.js'
 import {demoDetails,timeInCanada,safeLinkedIn,safeContactEmail} from './student-profile-data.js'
@@ -54,6 +55,8 @@ if(screen){
       demo.type='button'
       demo.onclick=()=>{status.textContent='This is a fictional example. Browse registered students to send a real message.'}
       contact.append(demo,link('Find real students','/network/','primary secondary'))
+    }else if(!viewer){
+      contact.append(link('Sign in to message','/account/','primary'))
     }else if(viewer===student.id){
       contact.append(link('Edit my profile','/account/','primary'))
     }else{
@@ -79,7 +82,11 @@ if(screen){
       figure.append(img,el('figcaption',photo.caption))
       gallery.append(figure)
     }
-    right.append(section('Let’s break the ice',...paragraph('Favorite restaurants and food spots',details.restaurants),...paragraph('Things I love doing',details.activities),el('p','Conversation starter: What was your favorite thing about your first week in Canada?','profile-icebreaker')),section('Photo gallery',photos.length?gallery:el('p','No photos shared yet.')))
+    const restaurants=el('div')
+    if(details.restaurants) for(const name of details.restaurants.split(/\n| • /).map(s=>s.trim()).filter(Boolean)){
+      const a=link(name+' ↗',mapsLink(name,student.city));a.target='_blank';a.rel='noopener noreferrer';restaurants.append(a,el('br'))
+    }else restaurants.append(el('p','Not shared yet.'))
+    right.append(section('Let’s break the ice',...paragraph('Favorite food',details.food),el('h3','Favorite restaurants and food spots'),restaurants,...paragraph('Things I love doing',details.activities),el('p','Conversation starter: What was your favorite thing about your first week in Canada?','profile-icebreaker')),section('Photo gallery',photos.length?gallery:el('p','No photos shared yet.')))
     const columns=el('div','','profile-columns')
     columns.append(left,right)
     content.replaceChildren(el('div','','profile-cover'),hero,columns)
@@ -96,15 +103,17 @@ if(screen){
     }
     if(!db){status.textContent='Connect Supabase to view registered students.';return}
     const {session}=await get(db.auth.getSession())
-    if(!session){status.replaceChildren('Sign in to see this profile. ',link('Sign in','/account/'));return}
-    const student=await get(db.from('profiles').select('*').eq('id',id).maybeSingle())
+    const student=await get(db.from('profiles').select(session?'*':publicProfileFields).eq('id',id).maybeSingle())
     if(!student){status.textContent='This student profile is unavailable.';return}
-    const badges=await get(db.from('ambassadors').select('school').eq('user_id',id))
+    const badges=session?await get(db.from('ambassadors').select('school').eq('user_id',id)):[]
     const slugs=[...new Set([student.school,...badges.map(b=>b.school)].filter(Boolean))]
     let posts=[]
     try{posts=await get(db.from('community_posts').select('category,title,school,body,rating,photo_data').eq('author',id).order('created_at',{ascending:false}).limit(30))}catch{}
     const photos=posts.filter(p=>/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p.photo_data||'')).map(p=>({src:p.photo_data,alt:'Photo shared by '+student.name,caption:p.title}))
-    render({...student,verified:badges.length>0},{slugs,origin:student.origin,time:timeInCanada(student.arrived_on),canada:student.canada_experience,campus:student.campus_experience,advice:student.recommendations,restaurants:student.favorite_restaurants,activities:student.favorite_activities,email:student.contact_email,linkedin:student.linkedin},posts.filter(p=>p.category==='review'&&p.rating),photos,session.user.id)
+    let ownPhotos=[]
+    try{ownPhotos=await get(db.from('profile_photos').select('slot,photo_data,caption').eq('owner',id).order('slot'))}catch{}
+    const gallery=ownPhotos.filter(p=>isPhoto(p.photo_data)).map(p=>({src:p.photo_data,alt:'Photo shared by '+student.name,caption:p.caption||'Student gallery'}))
+    render({...student,photo:ownPhotos.find(p=>p.slot===1&&isPhoto(p.photo_data))?.photo_data,verified:badges.length>0},{slugs,origin:student.origin,time:timeInCanada(student.arrived_on),canada:student.canada_experience,campus:student.campus_experience,advice:student.recommendations,food:student.favorite_food,restaurants:student.favorite_restaurants,activities:student.favorite_activities,email:student.contact_email,linkedin:student.linkedin},posts.filter(p=>p.category==='review'&&p.rating),[...gallery,...photos],session?.user.id||null)
   }
   load().catch(()=>{status.textContent='The profile could not be loaded. Please try again.'})
 }

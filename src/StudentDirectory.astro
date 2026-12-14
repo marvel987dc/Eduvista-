@@ -4,6 +4,7 @@ const { preview = false } = Astro.props
 ---
 <section class="student-directory" aria-label="Find students" data-preview={preview ? "yes" : "no"}>
   {preview && <div class="student-preview-title"><h2>Meet the students</h2><a href="/network/">View student network ↗</a></div>}
+  {!preview && <div class="row" style="margin-bottom:1rem"><a class="primary" href="/join/">Become a member ↗</a><a href="/member/">My member space</a></div>}
   <div class="student-search" hidden={preview}>
     <label for="student-term">Find a student</label>
     <input id="student-term" type="search" placeholder="Try Waterloo, computer science or Montréal" />
@@ -21,6 +22,7 @@ const { preview = false } = Astro.props
 </section>
 <script>
   import { db } from './db.js'
+  import { publicCardFields,isPhoto } from './profile-public.js'
   import { schools } from './catalog.js'
   import { rankStudents, exampleStudents } from './student-match.js'
   const directory = document.querySelector('.student-directory')
@@ -83,7 +85,7 @@ const { preview = false } = Astro.props
       open.className = 'student-profile-link'
       open.setAttribute('aria-label','View profile for ' + student.name)
       item.append(open)
-      if (!student.example) {
+      if (!student.example && userId) {
         const actions = element('div','','student-actions')
         const save = document.createElement('button')
         save.type = 'button'
@@ -119,22 +121,29 @@ const { preview = false } = Astro.props
       userId = data.session?.user.id || ''
       if (!userId) {
         access.append(action('Sign in', '/account/'), ' to meet and message registered students.')
-        return
       }
+      const query=db.from('profiles').select(userId?'*':publicCardFields).eq('visible',true).order('name').limit(60)
+      if(userId) query.neq('id',userId)
       const [profiles,badges,favorites] = await Promise.all([
-        db.from('profiles').select('*').eq('visible',true).neq('id',userId).order('name'),
-        db.from('ambassadors').select('user_id,school'),
-        db.from('favorites').select('student').eq('owner',userId)
+        query,
+        userId?db.from('ambassadors').select('user_id,school'):Promise.resolve({data:[],error:null}),
+        userId?db.from('favorites').select('student').eq('owner',userId):Promise.resolve({data:[],error:null})
       ])
       for (const result of [profiles,badges,favorites]) if (result.error) throw result.error
       favorites.data.forEach(f=>saved.add(f.student))
+      let photos = []
+      if(profiles.data.length){
+        const result=await db.from('profile_photos').select('owner,photo_data').eq('slot',1).in('owner',profiles.data.map(p=>p.id))
+        if(!result.error) photos=result.data
+      }
       live = profiles.data.map(p=>{
         const slugs = badges.data.filter(b=>b.user_id === p.id).map(b=>b.school)
         const allSlugs = [...new Set([p.school, ...slugs].filter(Boolean))]
         const institutions = schools.filter(s=>allSlugs.includes(s.slug))
-        return {...p,school:institutions.map(s=>s.name).join(' · '),slug:allSlugs.join(' '),city:p.city || institutions.map(s=>s.city).join(' · '),verified:!!slugs.length,example:false,topics:[]}
+        const photo=photos.find(row=>row.owner===p.id)?.photo_data
+        return {...p,photo:isPhoto(photo)?photo:undefined,school:institutions.map(s=>s.name).join(' · '),slug:allSlugs.join(' '),city:p.city || institutions.map(s=>s.city).join(' · '),verified:!!slugs.length,example:false,topics:[]}
       })
-      access.append(action('Edit my profile', '/account/'))
+      if(userId) access.append(action('Edit my profile', '/account/'))
       draw()
     }
     input.addEventListener('input', draw)

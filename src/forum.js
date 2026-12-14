@@ -1,4 +1,5 @@
 import { db } from './db.js'
+import { preparePhoto } from './photo.js'
 import { schools } from './catalog.js'
 
 const examples = [
@@ -27,26 +28,6 @@ const checked=async query=>{
   return data
 }
 
-async function preparePhoto(file){
-  if(!file?.size) return null
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024) throw Error('Choose a JPG, PNG or WebP photo under 10 MB.')
-  const bitmap=await createImageBitmap(file)
-  try {
-    const canvas=document.createElement('canvas')
-    const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height))
-    canvas.width=Math.max(1,Math.round(bitmap.width*scale))
-    canvas.height=Math.max(1,Math.round(bitmap.height*scale))
-    const ctx=canvas.getContext('2d')
-    ctx.fillStyle='white'
-    ctx.fillRect(0,0,canvas.width,canvas.height)
-    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
-    for(const quality of [.8,.65,.5,.35]){
-      const data=canvas.toDataURL('image/jpeg',quality)
-      if(data.length<=350000) return data
-    }
-    throw Error('Choose a smaller photo.')
-  } finally { bitmap.close() }
-}
 
 const root=document.querySelector('.forum')
 if(root){
@@ -103,6 +84,7 @@ if(root){
   }
   function card(post){
     const article=element('article','','forum-post')
+    article.id='post-'+post.id
     const person=element('div','','forum-person')
     const identity=element('div')
     identity.append(element('strong',post.author_name),element('p',post.demo?'Fictional example':new Date(post.created_at).toLocaleDateString(),'forum-meta'))
@@ -135,6 +117,8 @@ if(root){
     const all=posts.length?posts:examples
     const filtered=all.filter(p=>(!topic?.value||p.category===topic.value)&&(!school?.value||p.school===school.value)&&(!query||[p.title,p.body,schoolName(p.school),p.author_name].join(' ').toLowerCase().includes(query)))
     list.replaceChildren(...(preview?filtered.slice(0,3):filtered).map(card))
+    const target=new URLSearchParams(location.search).get('post')
+    if(target)document.getElementById('post-'+target)?.scrollIntoView({block:'center'})
     if(!filtered.length) list.append(element('p','No discussions match. Try another topic or start a new conversation.','muted'))
   }
   async function refresh(){
@@ -147,6 +131,7 @@ if(root){
       ready=true
       announce(posts.length?'': 'No community posts yet. These fictional stories show how the community works.')
       draw()
+      if(!preview&&user&&new URLSearchParams(location.search).get('compose')==='1'&&editor) editor.hidden=false
     }catch{announce('Live discussions could not load. Apply the community migration and refresh.')}
   }
   root.querySelector('#forum-compose')?.addEventListener('click',()=>{
