@@ -1,6 +1,7 @@
 ---
 import '../design.css'
 import StudentDirectory from '../StudentDirectory.astro'
+import Forum from '../Forum.astro'
 import Guides from '../Guides.astro'
 import News from '../News.astro'
 import Assistant from '../Assistant.astro'
@@ -9,11 +10,12 @@ import campus from '../assets/images/campus.webp'
 import logo from '../assets/icons/logo.webp'
 
 export function getStaticPaths() {
-  return [undefined,'network','messages','guides','news','account','dashboard'].map(path=>({params:{path}}))
+  return [undefined,'network','community','messages','guides','news','account','dashboard'].map(path=>({params:{path}}))
 }
 const page = Astro.params.path || ''
-const routes = [['','Explore'],['network','Student network'],['guides','Student life'],['news','Updates'],['messages','Messages']]
+const routes = [['','Home'],['network','Student network'],['community','Community'],['messages','Messages'],['guides','Resources'],['news','Updates']]
 const details = {
+  community:['Community stories','Hear from students, ask questions, share photos and experiences, and find advice from people who understand.'],
   network:['Student network','Find someone who has been there. Explore programs, learn from student experiences and connect with registered students.'],
   guides:['Make Canada feel like home','Compare housing options, plan your budget and prepare your application.'],
   news:['Stay in the know','Canadian education updates and news from the school you follow.'],
@@ -34,7 +36,7 @@ const schoolMeta = {centennial:['CC','College'],ubc:['UBC','University'],waterlo
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>{page ? details[page][0] : 'Study in Canada'} | EduVista</title>
-  <meta name="description" content="Discover Canadian programs, meet students and plan your education."/>
+  <meta name="description" content="Meet international students in Canada, share experiences and build your community before you arrive."/>
   <link rel="icon" href={logo.src}/>
 </head>
 <body>
@@ -51,13 +53,15 @@ const schoolMeta = {centennial:['CC','College'],ubc:['UBC','University'],waterlo
     {!page ? <>
       <section class="hero">
         <div class="hero-copy">
-          <span class="overline"><span class="dot"></span> YOUR NEXT CHAPTER IN CANADA</span>
+          <span class="overline"><span class="dot"></span> YOU BELONG HERE</span>
           <h1>Your dreams<br/>start <em>here.</em></h1>
-          <p>Find the right program, make real student connections and feel ready for your life in Canada.</p>
-          <div class="hero-actions"><a href="#explore" class="primary">Explore programs <span>↗</span></a><a href="/network/" class="text-link">Meet students <span>→</span></a></div>
+          <p>Moving to a new country can feel overwhelming. Meet students who understand your journey, ask honest questions and feel at home before you arrive.</p>
+          <div class="hero-actions"><a href="/network/" class="primary">Find your people <span>↗</span></a><a href="/community/" class="text-link">Join the conversation →</a></div>
         </div>
-        <div class="hero-visual"><img src={campus.src} alt="A diverse group of university students smiling together" fetchpriority="high" width="1120" height="747"/><div class="image-caption"><span class="caption-icon">✳</span><div><strong>Find your people.</strong><small>Make your next move with confidence.</small></div></div></div>
+        <div class="hero-visual"><img src={campus.src} alt="A diverse group of university students smiling together" fetchpriority="high" width="1120" height="747"/><div class="image-caption"><span class="caption-icon">✳</span><div><strong>Find your people.</strong><small>Connect before you arrive.</small></div></div></div>
       </section>
+      <section class="block student-area"><p class="overline">MEET PEOPLE WHO UNDERSTAND</p><StudentDirectory preview/></section>
+      <section class="block community-area"><Forum preview/></section>
       <section id="explore" class="block">
         <div class="section-head"><div><p class="overline">FIND YOUR FIT</p><h2>Explore institutional programs</h2><p>Start with a city, school or subject that interests you.</p></div><a class="text-link" href="/guides/#tuition">Compare tuition →</a></div>
         <form id="search" role="search" class="search"><div class="search-field"><label for="term">What do you want to study?</label><input name="query" id="term" type="search" placeholder="University, program, or city"/></div><div class="search-field"><label for="province">Province</label><select name="province" id="province"><option value="">All provinces</option>{[...new Set(schools.map(s=>s.province))].map(p=><option>{p}</option>)}</select></div><button class="primary" type="submit">Find programs ↗</button></form>
@@ -72,20 +76,19 @@ const schoolMeta = {centennial:['CC','College'],ubc:['UBC','University'],waterlo
         </div>
         <p id="empty" hidden>Try another school or province, or clear the filters.</p>
       </section>
-      <section class="block student-area"><p class="overline">THE HUMAN SIDE OF STUDYING ABROAD</p><StudentDirectory preview/></section>
       <section class="block life"><div class="section-head"><div><h2>Beyond the classroom</h2><p>Get practical advice before you arrive.</p></div><a class="text-link" href="/guides/">All student guides →</a></div><div class="life-grid">
         <a href="/guides/#housing" class="life-card"><span>⌂</span><h3>Find a place to live</h3><p>Residences, homestay and housing budgets.</p><b>Compare housing →</b></a>
         <a href="/guides/#tuition" class="life-card"><span>$</span><h3>Make a budget</h3><p>See tuition examples and plan your expenses.</p><b>Explore costs →</b></a>
         <a href="/guides/#permits" class="life-card"><span>✓</span><h3>Prepare to study</h3><p>A step-by-step guide to your study permit.</p><b>Get prepared →</b></a>
       </div></section>
       <section class="block facts"><div><p class="overline">GET TO KNOW CANADA</p><h2>Every campus<br/>has a story.</h2></div><div class="facts-list">{facts.map(([number,title,body,url])=><article><span>{number}</span><div><h3>{title}</h3><p>{body} <a href={url}>Learn more ↗</a></p></div></article>)}</div></section>
-      <section class="join block"><div><h2>Your next chapter starts with a connection.</h2><p>Follow a school, connect with students and save your own shortlist.</p></div><a class="primary" href="/account/?mode=signup">Create your account ↗</a></section>
+      <section class="join block"><div><h2>Your next chapter starts with a connection.</h2><p>Meet students, share your journey and build connections before your move.</p></div><a class="primary" href="/account/?mode=signup">Create your account ↗</a></section>
     </> : <>
       <div class="page-head"><a class="text-link" href="/">Explore /</a><h1>{details[page][0]}</h1><p>{details[page][1]}</p></div>
-      {page==='network'?<StudentDirectory/>:page==='guides'?<Guides/>:page==='news'?<News/>:<section id="community" data-page={page}>Loading…</section>}
+      {page==='network'?<StudentDirectory/>:page==='community'?<Forum/>:page==='guides'?<Guides/>:page==='news'?<News/>:<section id="community" data-page={page}>Loading…</section>}
     </>}
   </main>
-  <footer class="footer shell"><div class="footer-brand"><a class="brand" href="/"><img src={logo.src} alt="" width="48" height="48"/>eduvista</a><p>Make your next chapter in Canada your own.</p></div><div><strong>Explore</strong><a href="/">Programs</a><a href="/network/">Students</a><a href="/guides/">Student life</a></div><div><strong>Resources</strong><a href="/news/">Updates</a><a href="/account/">Account</a><a href="/dashboard/">For institutions</a></div></footer>
+  <footer class="footer shell"><div class="footer-brand"><a class="brand" href="/"><img src={logo.src} alt="" width="48" height="48"/>eduvista</a><p>Make your next chapter in Canada your own.</p></div><div><strong>Explore</strong><a href="/community/">Community</a><a href="/#explore">Programs</a><a href="/network/">Students</a><a href="/guides/">Student life</a></div><div><strong>Resources</strong><a href="/news/">Updates</a><a href="/account/">Account</a><a href="/dashboard/">For institutions</a></div></footer>
   <Assistant/>
 <script>
   import '../community.js'

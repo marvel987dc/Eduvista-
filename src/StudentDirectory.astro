@@ -173,7 +173,7 @@ const { preview = false } = Astro.props
     filter.addEventListener('change', draw)
     if (!preview) input.value = new URLSearchParams(location.search).get('q') || ''
     draw()
-    if (!preview) load().catch(()=>{ access.textContent = 'Registered profiles could not be loaded. Refresh to try again.' })
+    load().catch(()=>{ access.textContent = 'Registered profiles could not be loaded. Refresh to try again.' })
   }
 </script>
 <style is:global>

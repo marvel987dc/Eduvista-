@@ -41,4 +41,4 @@ jobs:
           grant usage on schema auth to authenticated, anon;
           SQL
           for migration in supabase/migrations/*.sql; do sudo -u postgres psql -v ON_ERROR_STOP=1 < "$migration"; done
-          sudo -u postgres psql -v ON_ERROR_STOP=1 < supabase/tests/authorization.sql
+          for test in supabase/tests/*.sql; do sudo -u postgres psql -v ON_ERROR_STOP=1 < "$test"; done

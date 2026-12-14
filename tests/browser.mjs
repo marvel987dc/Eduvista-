@@ -28,7 +28,12 @@ try{
   await page.getByRole('button',{name:/How do I find housing/i}).click()
   await page.locator('.answers a').waitFor()
   await page.getByRole('button',{name:'Close assistant'}).click()
-  for(const href of ['/','/network/','/guides/','/news/','/messages/','/account/','/dashboard/']){
+  await page.goto('/community/')
+  await page.getByRole('heading',{name:'Community stories'}).waitFor()
+  await page.locator('#forum-topic').selectOption('review')
+  assert.equal(await page.locator('.forum-post').count(),1)
+  await page.getByText('Finding my place at UBC').waitFor()
+  for(const href of ['/','/network/','/community/','/guides/','/news/','/messages/','/account/','/dashboard/']){
     assert.equal((await page.goto(href)).status(),200)
     assert.ok(await page.locator('h1').isVisible())
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),href)
