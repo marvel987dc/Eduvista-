@@ -29,7 +29,9 @@ REVOKE ALL ON public.profile_photos FROM public,anon,authenticated;
 GRANT SELECT ON public.profile_photos TO anon,authenticated;
 GRANT INSERT(slot,photo_data,caption),UPDATE(photo_data,caption),DELETE
 ON public.profile_photos TO authenticated;
-CREATE POLICY read_profile_photos ON public.profile_photos FOR SELECT TO anon,authenticated
+CREATE POLICY read_public_profile_photos ON public.profile_photos FOR SELECT TO anon
+USING (EXISTS (SELECT FROM public.profiles p WHERE p.id=profile_photos.owner AND p.visible));
+CREATE POLICY read_profile_photos ON public.profile_photos FOR SELECT TO authenticated
 USING (owner=auth.uid() OR EXISTS (
   SELECT FROM public.profiles p WHERE p.id=profile_photos.owner AND p.visible
 ));
