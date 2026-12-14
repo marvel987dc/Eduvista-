@@ -11,6 +11,11 @@
   "dependencies": {
     "astro": "^5.16.6",
     "@supabase/supabase-js": "^2.80.0",
-    "@huggingface/transformers": "^3.8.1"
+    "@huggingface/transformers": "^3.8.1",
+    "heic-to": "^1.6.7",
+    "utif": "^3.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }

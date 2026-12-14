@@ -1,6 +1,6 @@
 import { db } from './db.js'
 import { schools } from './catalog.js'
-import { preparePhoto } from './photo.js'
+import { preparePhoto,acceptedPhotos } from './photo.js'
 import { mapsLink,isPhoto } from './profile-public.js'
 import { safeContactEmail,safeLinkedIn } from './student-profile-data.js'
 import './member.css'
@@ -58,7 +58,7 @@ export async function memberEditor(root,user){
   const slots=wrap('member-photo-grid')
   const uploads=new Map()
   for(let slot=1;slot<=6;slot++){
-    const input=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'})
+    const input=el('input',{type:'file',accept:acceptedPhotos})
     const caption=el('input',{maxLength:120,value:photos.get(slot)?.caption||'',placeholder:'Photo caption (optional)'})
     const image=el('img',{alt:'Photo '+slot,hidden:!photos.has(slot),src:photos.get(slot)?.photo_data||''})
     const remove=button('Remove photo',async()=>{

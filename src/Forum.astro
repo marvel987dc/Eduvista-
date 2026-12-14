@@ -13,7 +13,7 @@ const { preview=false } = Astro.props
     <label id="rating-field" hidden>Rating<select name="rating"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></label>
     <label>Title<input name="title" required maxlength="100" placeholder="What would you like to share?"/></label>
     <label>Your story<textarea name="body" required maxlength="2000" placeholder="Tell students about your experience…"></textarea></label>
-    <label>Photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+    <label>Photo (optional)<input name="photo" type="file" accept="image/*,.heic,.heif,.tif,.tiff,.jp2,.jxl,.jfif,.bmp,.ico"/></label>
     <div class="row"><button type="submit">Publish post</button><button id="forum-cancel" type="button" class="secondary">Cancel</button></div>
   </form>}
   {!preview && <div class="forum-filters"><label>Topic<select id="forum-topic"><option value="">All topics</option><option value="experience">Experiences</option><option value="review">University reviews</option><option value="advice">Advice</option><option value="question">Questions</option></select></label><label>Institution<select id="forum-school"><option value="">All institutions</option>{schools.map(s=><option value={s.slug}>{s.name}</option>)}</select></label><label>Search<input id="forum-search" type="search" placeholder="Search stories and questions"/></label></div>}
