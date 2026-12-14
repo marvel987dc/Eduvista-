@@ -1,0 +1,34 @@
+# EduVista — Study in Canada
+
+A fresh Astro website for international students exploring Canadian education. Includes program discovery and a browser-local shortlist, student profiles and example reviews, study guides, news preferences, messaging, institutional verification and floating assistance.
+
+## Run locally
+
+Use Node 22 LTS or a compatible newer version.
+
+```powershell
+git clone https://github.com/marvel987dc/Eduvista-.git
+cd Eduvista-
+npm install
+npm run dev
+```
+
+If a separate Windows npm launcher selects older Node, use the active executable directly with `node ./node_modules/astro/astro.js dev` (Astro 5).
+
+## Supabase
+
+Discovery, examples, saved programs and the local assistant work immediately. To enable accounts and messages, initialize a fresh Supabase project by applying the SQL files in supabase/migrations in date order through the SQL Editor. If using the existing EduVista database with these migrations already applied, reuse it without reapplying them.
+
+Copy .env.example to .env. Set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_PUBLISHABLE_KEY to the project URL and publishable key. Enable Email authentication and configure http://localhost:4321/account/ as the development redirect / site URL. Rebuild after configuration changes. No secret keys in frontend environment files.
+
+To grant institutional staff access, verify their relationship independently, and insert their own auth UUID and institution slug in public.staff using the SQL editor. Staff can verify student ambassadors for their assigned institution only.
+
+Students can register, opt into discovery, save real profiles and send participant-only messages. Demo student photos and stories are illustrative and cannot receive messages. News is a curated snapshot and shows campus posts only for the selected school.
+
+Optional Gemini setup: see [docs/assistant.md](docs/assistant.md). The default assistant uses sources bundled with the application.
+
+## Checks
+
+`npm test` and `npm run build`. CI runs responsive browser checks and migration authorization tests in a disposable PostgreSQL database. A separate live Supabase project is needed to verify email confirmation and messages end to end.
+
+No deployment configured.
