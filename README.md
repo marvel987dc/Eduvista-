@@ -31,4 +31,8 @@ Optional Gemini setup: see [docs/assistant.md](docs/assistant.md). The default a
 
 `npm test` and `npm run build`. CI runs responsive browser checks and migration authorization tests in a disposable PostgreSQL database. A separate live Supabase project is needed to verify email confirmation and messages end to end.
 
+## Community forum
+
+Run supabase/migrations/20261215020000_student_forum.sql once on a previously configured project. New projects apply all migration files in order. Signed-in accounts with a display name can publish, comment and delete their own material. Posts and names are public; each post supports one optional photo, resized in the browser to a bounded JPEG before upload. Photos are stored with posts for the MVP; move to object storage before scaling to high volumes. Example stories are fictional and appear when the live feed is empty. User profile visibility and private messages keep their existing policies.
+
 No deployment configured.
