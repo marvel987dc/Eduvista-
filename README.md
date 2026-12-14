@@ -39,4 +39,8 @@ Run supabase/migrations/20261215020000_student_forum.sql once on a previously co
 
 Apply `supabase/migrations/20261215030000_student_profiles.sql` after the forum migration to add student stories, institution, arrival date, interests and optional contact fields. Existing account information remains intact. Students edit these fields in Account, and the directory links to an individual profile at /student/?id=... . University ratings and photos come from their community posts. Contact email and LinkedIn are entered voluntarily; private sign-in email is never copied into the profile.
 
+## Student membership
+
+Apply `supabase/migrations/20261215040000_member_onboarding.sql` after the detailed profile migration. In Authentication → URL Configuration, add http://localhost:4321/join/ to the allowed redirects. A registered student can complete the three-step onboarding at /join/ and explicitly publish the profile, including up to six compressed photos. The first photo is their avatar. A member can use /member/ to view incoming messages, community posts, news and edit their profile. Public membership allows signed-out visitors to view public profile details and photos; optional contact information is available only to authorized signed-in viewers. Google Maps links are plain search links.
+
 No deployment configured.

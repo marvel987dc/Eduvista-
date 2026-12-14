@@ -39,7 +39,10 @@ try{
   await page.locator('#forum-topic').selectOption('review')
   assert.equal(await page.locator('.forum-post').count(),1)
   await page.getByText('Finding my place at UBC').waitFor()
-  for(const href of ['/','/network/','/community/','/guides/','/news/','/messages/','/account/','/dashboard/']){
+  await page.goto('/join/')
+  await page.getByRole('heading',{name:'Create your member account'}).waitFor()
+  await page.getByText('Connect Supabase',{exact:false}).waitFor()
+  for(const href of ['/','/network/','/community/','/guides/','/news/','/messages/','/account/','/dashboard/','/join/','/member/']){
     assert.equal((await page.goto(href)).status(),200)
     assert.ok(await page.locator('h1').isVisible())
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),href)

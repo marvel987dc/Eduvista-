@@ -1,4 +1,5 @@
 import './community.css'
+import { memberEditor,memberDashboard } from './member.js'
 import { safeContactEmail, safeLinkedIn } from './student-profile-data.js'
 import { schools } from './catalog.js'
 import { db } from './db.js'
@@ -56,7 +57,8 @@ function selectInstitution(current = '') {
 }
 
 function auth() {
-  let registering = new URLSearchParams(location.search).get('mode') === 'signup'
+  const joining = root.dataset.page==='join'
+  let registering = joining || new URLSearchParams(location.search).get('mode') === 'signup'
   const heading = title('')
   const help = note('')
   const email = el('input', { type: 'email', required: true, autocomplete: 'email', placeholder: 'you@example.com' })
@@ -82,7 +84,7 @@ function auth() {
   alternate.className = 'account-link'
   const prompt = el('span', {})
   function update() {
-    heading.textContent = registering ? 'Create your account' : 'Welcome back'
+    heading.textContent = registering ? (joining?'Create your member account':'Create your account') : 'Welcome back'
     help.textContent = registering ? 'Build your profile and meet students across Canada.' : 'Sign in to your student network.'
     interestField.hidden = !registering
     password.minLength = registering ? 8 : 1
@@ -96,7 +98,7 @@ function auth() {
   const panel = form(async () => {
     if (!db) return
     const credentials = { email: email.value.trim(), password: password.value }
-    const { session } = await read(registering ? db.auth.signUp({ ...credentials, options: { data: { news_school: interest.value || null } } }) : db.auth.signInWithPassword(credentials))
+    const { session } = await read(registering ? db.auth.signUp({ ...credentials, options: { ...(joining?{emailRedirectTo:location.origin+'/join/'}:{}), data: { news_school: interest.value || null } } }) : db.auth.signInWithPassword(credentials))
     if (session) return location.reload()
     password.value = ''
     registering = false
@@ -167,7 +169,7 @@ async function account() {
     location.reload()
   })))
   editor.classList.add('profile-editor')
-  show(editor)
+  show(box('member-welcome stack',title(p.member_joined_at?'Your member space':'Become an EduVista member'),note('Publish your own student profile, add photos and help future students.'),link(p.member_joined_at?'Open member space':'Become a member',p.member_joined_at?'/member/':'/join/','primary')),editor)
   const pref = await read(db.from('news_preferences').select('school').eq('user_id',me).maybeSingle())
   const interest = selectInstitution(pref?.school || '')
   const preference = form(async () => {
@@ -260,6 +262,8 @@ if (root) {
     if (!session) return auth()
     me = session.user.id
     const page = root.dataset.page
+    if (page === 'join') return memberEditor(content,me)
+    if (page === 'member') return memberDashboard(content,me)
     if (page === 'account') return account()
     if (page === 'messages') return messages()
     return directory(page === 'dashboard')
