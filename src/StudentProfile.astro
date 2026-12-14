@@ -1,0 +1,35 @@
+---
+import campus from './assets/images/campus.webp'
+---
+<div class="profile-screen" data-campus={campus.src}>
+  <a href="/network/" class="text-link">← Back to student network</a>
+  <p id="profile-status" role="status">Loading student profile…</p>
+  <div id="profile-content"></div>
+</div>
+<script>import './student-profile.js'</script>
+<style is:global>
+.profile-screen{max-width:1100px;margin:0 auto}
+.profile-screen #profile-status{margin:1rem 0;color:#655b6f}
+.profile-cover{height:170px;border-radius:24px 24px 0 0;background:radial-gradient(circle at 85% 16%,#78e0dc 0 14%,transparent 14.2%),radial-gradient(circle at 75% 120%,#fde74c 0 35%,transparent 35.2%),linear-gradient(135deg,#ded8f4,#b8b3e9)}
+.profile-identity{position:relative;background:white;padding:0 clamp(1.2rem,4vw,2.45rem) 1.6rem;border:1px solid var(--line);border-top:0;border-radius:0 0 24px 24px}
+.profile-avatar{width:110px;height:110px;border:5px solid white;border-radius:25px;background:#ddd7f2;display:grid;place-items:center;position:relative;margin-top:-55px;overflow:hidden;font-size:2rem;font-weight:750;color:#55446e}
+.profile-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.profile-toprow{display:flex;align-items:start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:.8rem}
+.profile-toprow h1{font-size:clamp(2rem,5vw,3.5rem);margin:.3rem 0 .5rem}
+.profile-badge{font-size:.8rem;font-weight:700;background:#dff4f0;color:#294b47;border-radius:20px;padding:.3rem .7rem;display:inline-block}
+.profile-demo{background:#ede8f7;color:#584875}
+.profile-program{font-size:1.05rem;font-weight:650;margin-top:.5rem}
+.profile-location{color:#6b6075;font-size:.93rem;margin-top:.25rem}
+.profile-contact{display:flex;gap:.55rem;flex-wrap:wrap;max-width:100%}
+.profile-contact a{font-size:.9rem}.profile-contact a.secondary{background:#eeeaf6;color:#31263e}
+.profile-section{display:grid;gap:.85rem;background:white;border:1px solid var(--line);padding:clamp(1.15rem,3vw,1.8rem);border-radius:20px;overflow-wrap:anywhere}
+.profile-section h2{font-size:1.45rem}.profile-section h3{font-size:1.07rem;margin-top:.35rem}.profile-section p{white-space:pre-wrap;color:#524859}
+.profile-columns{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1rem;align-items:start;margin-top:1rem}
+.profile-column{display:grid;gap:1rem}
+.profile-review{background:#f8f6fb;border-radius:14px;padding:1rem}.profile-stars{color:#695593;font-weight:750}
+.profile-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:.75rem}
+.profile-gallery figure{margin:0;overflow:hidden;border-radius:13px;background:#f1edf7}
+.profile-gallery img{display:block;width:100%;height:170px;object-fit:cover}.profile-gallery figcaption{padding:.6rem;font-size:.8rem}
+.profile-section .profile-icebreaker{background:#fff4b2;padding:.85rem 1rem;border-radius:12px}
+@media(max-width:700px){.profile-columns{grid-template-columns:1fr}.profile-cover{height:135px}.profile-contact{width:100%}}
+</style>

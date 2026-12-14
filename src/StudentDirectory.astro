@@ -17,10 +17,6 @@ const { preview = false } = Astro.props
   <p id="student-status" role="status" hidden={preview}></p>
   <p id="student-access"></p>
   <div class="student-grid"></div>
-  <dialog class="student-dialog" aria-labelledby="student-dialog-title">
-    <form method="dialog"><button aria-label="Close profile">Close ×</button></form>
-    <div class="student-details"></div>
-  </dialog>
   <noscript>Enable JavaScript to search student profiles.</noscript>
 </section>
 <script>
@@ -50,14 +46,6 @@ const { preview = false } = Astro.props
       return a
     }
     const preview = directory.getAttribute('data-preview') === 'yes'
-    const dialog = directory.querySelector<HTMLDialogElement>('.student-dialog')!
-    const details = dialog.querySelector('.student-details')!
-    dialog.addEventListener('click', event => {
-      if (event.target === dialog) {
-        const bounds = dialog.getBoundingClientRect()
-        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close()
-      }
-    })
     function schoolLinks(student) {
       const list = element('div','','student-school-links')
       for (const slug of student.slug.split(' ').filter(Boolean)) {
@@ -65,24 +53,6 @@ const { preview = false } = Astro.props
         if (school) list.append(action(school.name, '/?school=' + encodeURIComponent(slug) + '#explore'))
       }
       return list
-    }
-    function openProfile(student) {
-      const title = element('h2', student.name)
-      title.id = 'student-dialog-title'
-      details.replaceChildren(element('small',student.example ? 'Fictional student profile' : student.verified ? 'Verified ambassador' : 'Student'),title)
-      if (student.program) details.append(element('strong', student.program))
-      details.append(schoolLinks(student))
-      if (student.bio) details.append(element('p', student.bio))
-      if (student.example) {
-        for (const [i, label] of ['Living in Canada','My experience at school','My recommendation'].entries()) {
-          details.append(element('h3',label),element('p',student.experience[i]))
-        }
-        details.append(element('p','This example cannot receive messages. You can contact registered students in the network.','student-demo-note'))
-        if (preview) details.append(action('Browse students','/network/'))
-      } else {
-        details.append(action('Message ' + student.name,'/messages/?to=' + encodeURIComponent(student.id)))
-      }
-      dialog.showModal()
     }
     function card(student) {
       const item = element('article', '', 'student-tile')
@@ -109,12 +79,9 @@ const { preview = false } = Astro.props
       const tags = element('div','','student-tags')
       student.topics.forEach(topic => tags.append(element('span', topic)))
       if (tags.childElementCount) item.append(tags)
-      const open = document.createElement('button')
-      open.type = 'button'
-      open.textContent = 'View profile'
+      const open = action('View profile →', '/student/?id=' + encodeURIComponent(student.id))
+      open.className = 'student-profile-link'
       open.setAttribute('aria-label','View profile for ' + student.name)
-      open.setAttribute('aria-haspopup','dialog')
-      open.onclick = () => openProfile(student)
       item.append(open)
       if (!student.example) {
         const actions = element('div','','student-actions')
@@ -155,7 +122,7 @@ const { preview = false } = Astro.props
         return
       }
       const [profiles,badges,favorites] = await Promise.all([
-        db.from('profiles').select('id,name,bio,program').eq('visible',true).neq('id',userId).order('name'),
+        db.from('profiles').select('*').eq('visible',true).neq('id',userId).order('name'),
         db.from('ambassadors').select('user_id,school'),
         db.from('favorites').select('student').eq('owner',userId)
       ])
@@ -163,8 +130,9 @@ const { preview = false } = Astro.props
       favorites.data.forEach(f=>saved.add(f.student))
       live = profiles.data.map(p=>{
         const slugs = badges.data.filter(b=>b.user_id === p.id).map(b=>b.school)
-        const institutions = schools.filter(s=>slugs.includes(s.slug))
-        return {...p,school:institutions.map(s=>s.name).join(' · '),slug:slugs.join(' '),city:institutions.map(s=>s.city).join(' · '),verified:!!slugs.length,example:false,topics:[]}
+        const allSlugs = [...new Set([p.school, ...slugs].filter(Boolean))]
+        const institutions = schools.filter(s=>allSlugs.includes(s.slug))
+        return {...p,school:institutions.map(s=>s.name).join(' · '),slug:allSlugs.join(' '),city:p.city || institutions.map(s=>s.city).join(' · '),verified:!!slugs.length,example:false,topics:[]}
       })
       access.append(action('Edit my profile', '/account/'))
       draw()
@@ -203,4 +171,18 @@ const { preview = false } = Astro.props
 .student-demo-note {padding:.7rem;background:#f2eef9;border-radius:10px;font-size:.9rem}
 .student-school-links {display:flex;flex-wrap:wrap;gap:.5rem}
 .student-school-links a {font-size:.9rem}
+.student-grid .student-tile{padding:0;overflow:hidden;gap:.8rem;transition:transform .18s,box-shadow .18s}
+.student-grid .student-tile:hover{transform:translateY(-4px);box-shadow:0 14px 32px #21172c14}
+.student-tile .student-head{display:flex;flex-direction:column;align-items:start;gap:.5rem;padding:0 1.25rem .25rem}
+.student-tile .student-head>div:last-child{width:100%;padding-top:.1rem}
+.student-grid .student-avatar{width:100%;flex:auto;height:170px;border-radius:0;background:linear-gradient(135deg,#ded7f3,#b8b3e9)}
+.student-grid .student-avatar img{object-fit:cover;object-position:center 33%}
+.student-tile:nth-child(2n) .student-avatar{background:linear-gradient(135deg,#d6f2ee,#78e0dc)}
+.student-tile:nth-child(3n) .student-avatar{background:linear-gradient(135deg,#fff3b1,#fde74c)}
+.student-head h2{font-size:1.45rem}
+.student-tile .student-study,.student-tile>p,.student-tile .student-tags,.student-tile .student-actions,.student-profile-link{margin-inline:1.25rem}
+.student-tile .student-tags{margin-top:auto}
+.student-tile .student-profile-link{display:block;text-align:center;border-radius:12px;background:var(--ink);color:white;text-decoration:none;font-weight:650;padding:.7rem 1rem;margin-bottom:1.25rem}
+.student-profile-link:hover{background:#53446b}
+.student-tile .student-actions{margin-bottom:1rem}
 </style>

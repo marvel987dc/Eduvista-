@@ -1,4 +1,5 @@
 import './community.css'
+import { safeContactEmail, safeLinkedIn } from './student-profile-data.js'
 import { schools } from './catalog.js'
 import { db } from './db.js'
 
@@ -113,6 +114,38 @@ async function account() {
   const program = el('input', { value: p.program || '', maxLength: 120, placeholder: 'e.g. Computer Science' })
   const bio = el('textarea', { value: p.bio || '', maxLength: 500, placeholder: 'What do you study? What do you enjoy outside class?' })
   const visible = el('input', { type: 'checkbox', checked: p.visible })
+  const extended = Object.hasOwn(p,'school')
+  const school = selectInstitution(p.school || '')
+  const text = (field,maxLength,placeholder='') => el('input',{value:p[field]||'',maxLength,placeholder})
+  const story = field => el('textarea',{value:p[field]||'',maxLength:1500})
+  const city = text('city',80,'Toronto')
+  const origin = text('origin',80,'Colombia')
+  const arrival = el('input',{type:'date',value:p.arrived_on||'',min:'1900-01-01',max:new Date().toISOString().slice(0,10)})
+  const canada = story('canada_experience')
+  const campus = story('campus_experience')
+  const advice = story('recommendations')
+  const restaurants = el('textarea',{value:p.favorite_restaurants||'',maxLength:500})
+  const activities = el('textarea',{value:p.favorite_activities||'',maxLength:500})
+  const email = text('contact_email',254,'Optional contact address')
+  email.type = 'email'
+  const linkedin = text('linkedin',300,'https://www.linkedin.com/in/your-profile')
+  linkedin.type = 'url'
+  const profileExtras = extended ? box('stack',
+    title('Your story'),label('Institution you attend',school),
+    box('profile-fields',label('City in Canada',city),label('Home country',origin),label('Arrival date in Canada',arrival)),
+    label('Living in Canada',canada),label('Campus experience',campus),label('Recommendations',advice),
+    title('Icebreakers'),label('Favorite restaurants and food spots',restaurants),label('Favorite things to do',activities),
+    title('Contact details'),note('Optional. These details are shown to members who can view your profile. Leave blank to keep them private.'),
+    label('Contact email (optional)',email),label('LinkedIn profile URL (optional)',linkedin)
+  ) : note('Apply the student profile migration to add your story, interests and contact details.')
+  const extendedValues = () => {
+    if(!extended) return {}
+    if(email.value.trim() && !safeContactEmail(email.value.trim())) throw Error('Enter a valid contact email.')
+    if(linkedin.value.trim() && !safeLinkedIn(linkedin.value.trim())) throw Error('Use a LinkedIn profile URL beginning with https://www.linkedin.com/in/.')
+    return {school:school.value||null,city:city.value.trim(),origin:origin.value.trim(),arrived_on:arrival.value||null,
+      canada_experience:canada.value.trim(),campus_experience:campus.value.trim(),recommendations:advice.value.trim(),
+      favorite_restaurants:restaurants.value.trim(),favorite_activities:activities.value.trim(),contact_email:email.value.trim(),linkedin:linkedin.value.trim()}
+  }
   const initials = el('span', { className: 'member-initials' })
   function refreshInitials() {
     initials.textContent = name.value.trim().split(/\s+/).slice(0,2).map(word => word.charAt(0)).join('').toUpperCase() || 'EV'
@@ -121,7 +154,7 @@ async function account() {
   const editor = form(async () => {
     if (!name.value.trim()) throw Error('Enter your display name.')
     await read(db.from('profiles').update({
-      name: name.value.trim(), program: program.value.trim(), bio: bio.value.trim(), visible: visible.checked
+      name: name.value.trim(), program: program.value.trim(), bio: bio.value.trim(), visible: visible.checked, ...extendedValues()
     }).eq('id', me).select('id').single())
     refreshInitials()
     status.textContent = 'Profile saved.'
@@ -129,7 +162,7 @@ async function account() {
   box('profile-fields', label('Display name', name), label('Program', program)), label('About you', bio),
   box('visibility-setting', el('label', {}, visible, ' Show my profile in the student network'),
     note('Existing contacts can still see your profile and message you when you leave the directory.')),
-  box('row',submit('Save changes'),button('Sign out',async () => {
+  box('row',submit('Save changes'),link('View my profile','/student/?id='+encodeURIComponent(me)),button('Sign out',async () => {
     await read(db.auth.signOut())
     location.reload()
   })))

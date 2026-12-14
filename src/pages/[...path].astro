@@ -1,6 +1,7 @@
 ---
 import '../design.css'
 import StudentDirectory from '../StudentDirectory.astro'
+import StudentProfile from '../StudentProfile.astro'
 import Forum from '../Forum.astro'
 import Guides from '../Guides.astro'
 import News from '../News.astro'
@@ -10,11 +11,12 @@ import campus from '../assets/images/campus.webp'
 import logo from '../assets/icons/logo.webp'
 
 export function getStaticPaths() {
-  return [undefined,'network','community','messages','guides','news','account','dashboard'].map(path=>({params:{path}}))
+  return [undefined,'network','student','community','messages','guides','news','account','dashboard'].map(path=>({params:{path}}))
 }
 const page = Astro.params.path || ''
 const routes = [['','Home'],['network','Student network'],['community','Community'],['messages','Messages'],['guides','Resources'],['news','Updates']]
 const details = {
+  student:['Student profile','Get to know a fellow student.'],
   community:['Community stories','Hear from students, ask questions, share photos and experiences, and find advice from people who understand.'],
   network:['Student network','Find someone who has been there. Explore programs, learn from student experiences and connect with registered students.'],
   guides:['Make Canada feel like home','Compare housing options, plan your budget and prepare your application.'],
@@ -84,8 +86,8 @@ const schoolMeta = {centennial:['CC','College'],ubc:['UBC','University'],waterlo
       <section class="block facts"><div><p class="overline">GET TO KNOW CANADA</p><h2>Every campus<br/>has a story.</h2></div><div class="facts-list">{facts.map(([number,title,body,url])=><article><span>{number}</span><div><h3>{title}</h3><p>{body} <a href={url}>Learn more ↗</a></p></div></article>)}</div></section>
       <section class="join block"><div><h2>Your next chapter starts with a connection.</h2><p>Meet students, share your journey and build connections before your move.</p></div><a class="primary" href="/account/?mode=signup">Create your account ↗</a></section>
     </> : <>
-      <div class="page-head"><a class="text-link" href="/">Explore /</a><h1>{details[page][0]}</h1><p>{details[page][1]}</p></div>
-      {page==='network'?<StudentDirectory/>:page==='community'?<Forum/>:page==='guides'?<Guides/>:page==='news'?<News/>:<section id="community" data-page={page}>Loading…</section>}
+      {page!=='student' && <div class="page-head"><a class="text-link" href="/">Explore /</a><h1>{details[page][0]}</h1><p>{details[page][1]}</p></div>}
+      {page==='network'?<StudentDirectory/>:page==='student'?<StudentProfile/>:page==='community'?<Forum/>:page==='guides'?<Guides/>:page==='news'?<News/>:<section id="community" data-page={page}>Loading…</section>}
     </>}
   </main>
   <footer class="footer shell"><div class="footer-brand"><a class="brand" href="/"><img src={logo.src} alt="" width="48" height="48"/>eduvista</a><p>Make your next chapter in Canada your own.</p></div><div><strong>Explore</strong><a href="/community/">Community</a><a href="/#explore">Programs</a><a href="/network/">Students</a><a href="/guides/">Student life</a></div><div><strong>Resources</strong><a href="/news/">Updates</a><a href="/account/">Account</a><a href="/dashboard/">For institutions</a></div></footer>

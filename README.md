@@ -35,4 +35,8 @@ Optional Gemini setup: see [docs/assistant.md](docs/assistant.md). The default a
 
 Run supabase/migrations/20261215020000_student_forum.sql once on a previously configured project. New projects apply all migration files in order. Signed-in accounts with a display name can publish, comment and delete their own material. Posts and names are public; each post supports one optional photo, resized in the browser to a bounded JPEG before upload. Photos are stored with posts for the MVP; move to object storage before scaling to high volumes. Example stories are fictional and appear when the live feed is empty. User profile visibility and private messages keep their existing policies.
 
+## Detailed student profiles
+
+Apply `supabase/migrations/20261215030000_student_profiles.sql` after the forum migration to add student stories, institution, arrival date, interests and optional contact fields. Existing account information remains intact. Students edit these fields in Account, and the directory links to an individual profile at /student/?id=... . University ratings and photos come from their community posts. Contact email and LinkedIn are entered voluntarily; private sign-in email is never copied into the profile.
+
 No deployment configured.
