@@ -29,7 +29,18 @@ import campus from './assets/images/campus.webp'
 .profile-review{background:#f8f6fb;border-radius:14px;padding:1rem}.profile-stars{color:#695593;font-weight:750}
 .profile-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:.75rem}
 .profile-gallery figure{margin:0;overflow:hidden;border-radius:13px;background:#f1edf7}
-.profile-gallery img{display:block;width:100%;height:170px;object-fit:cover}.profile-gallery figcaption{padding:.6rem;font-size:.8rem}
+.profile-gallery-open{display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+.profile-gallery-open:focus-visible{outline:3px solid #7964a7;outline-offset:-3px}
+.profile-gallery img{display:block;width:100%;aspect-ratio:4/3;height:auto;object-fit:cover;object-position:center}.profile-gallery figcaption{padding:.6rem;font-size:.8rem}
+.profile-lightbox{width:min(92vw,980px);height:min(88vh,760px);max-height:88vh;padding:0;border:0;border-radius:20px;overflow:hidden;color:white;background:#17131e;box-shadow:0 24px 100px #0008}
+.profile-lightbox::backdrop{background:#121019dc;backdrop-filter:blur(8px)}
+.profile-lightbox>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.profile-lightbox button{position:absolute;z-index:2;border:0;color:white;cursor:pointer}
+.profile-lightbox-close{top:.8rem;right:.8rem;width:42px;height:42px;border-radius:50%!important;background:#17131ed9;font-size:1.7rem;line-height:1}
+.profile-lightbox-prev,.profile-lightbox-next{top:50%;width:48px;height:48px;transform:translateY(-50%);border-radius:50%!important;background:#17131ec9;font-size:2.2rem}
+.profile-lightbox-prev{left:.8rem}.profile-lightbox-next{right:.8rem}
+.profile-lightbox-caption{position:absolute;z-index:2;left:1rem;bottom:.9rem;max-width:calc(100% - 8rem);margin:0;padding:.55rem .75rem;border-radius:10px;background:#17131eb8;font-size:.88rem;white-space:normal}
+.profile-lightbox-count{position:absolute;z-index:2;right:1rem;bottom:.9rem;margin:0;padding:.55rem .75rem;border-radius:10px;background:#17131eb8;font-size:.78rem}
 .profile-section .profile-icebreaker{background:#fff4b2;padding:.85rem 1rem;border-radius:12px}
-@media(max-width:700px){.profile-columns{grid-template-columns:1fr}.profile-cover{height:135px}.profile-contact{width:100%}}
+@media(max-width:700px){.profile-columns{grid-template-columns:1fr}.profile-cover{height:135px}.profile-contact{width:100%}.profile-lightbox{width:100vw;height:78vh;border-radius:0}.profile-lightbox-prev,.profile-lightbox-next{width:42px;height:42px}.profile-lightbox-caption{max-width:calc(100% - 2rem);bottom:3.4rem}.profile-lightbox-count{bottom:.7rem}}
 </style>

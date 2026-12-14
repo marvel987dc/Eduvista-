@@ -75,11 +75,49 @@ if(screen){
     const left=el('div','','profile-column'),right=el('div','','profile-column')
     left.append(section('About me',el('p',student.bio||'Not shared yet.')),section('My journey',...paragraph('Living in Canada',details.canada),...paragraph('Campus experience',details.campus),...paragraph('Advice for future students',details.advice)),section('University reviews',...(reviews.length?reviews.map(review):[el('p','No university reviews shared yet.')])))
     const gallery=el('div','','profile-gallery')
-    for(const photo of photos){
+    let currentPhoto=0
+    const dialog=Object.assign(el('dialog','','profile-lightbox'),{ariaLabel:'Photo gallery'})
+    const lightboxImage=Object.assign(el('img'),{alt:'',loading:'eager'})
+    const lightboxCaption=el('p','','profile-lightbox-caption')
+    const lightboxCount=el('p','','profile-lightbox-count')
+    const close=el('button','×','profile-lightbox-close')
+    close.type='button'
+    close.setAttribute('aria-label','Close photo gallery')
+    const previous=el('button','‹','profile-lightbox-prev')
+    previous.type='button'
+    previous.setAttribute('aria-label','Previous photo')
+    const next=el('button','›','profile-lightbox-next')
+    next.type='button'
+    next.setAttribute('aria-label','Next photo')
+    function showPhoto(index){
+      if(!photos.length)return
+      currentPhoto=(index+photos.length)%photos.length
+      const photo=photos[currentPhoto]
+      lightboxImage.src=photo.src
+      lightboxImage.alt=photo.alt
+      lightboxCaption.textContent=photo.caption||photo.alt
+      lightboxCount.textContent=(currentPhoto+1)+' / '+photos.length
+    }
+    close.onclick=()=>dialog.close()
+    previous.onclick=()=>showPhoto(currentPhoto-1)
+    next.onclick=()=>showPhoto(currentPhoto+1)
+    dialog.onclick=event=>{if(event.target===dialog)dialog.close()}
+    dialog.onkeydown=event=>{
+      if(event.key==='ArrowLeft')showPhoto(currentPhoto-1)
+      if(event.key==='ArrowRight')showPhoto(currentPhoto+1)
+    }
+    dialog.append(close,previous,lightboxImage,next,lightboxCaption,lightboxCount)
+    for(let index=0;index<photos.length;index++){
+      const photo=photos[index]
       const figure=el('figure')
+      const open=el('button','','profile-gallery-open')
+      open.type='button'
+      open.setAttribute('aria-label','Open photo '+(index+1)+' in gallery')
       const img=Object.assign(el('img'),{src:photo.src,alt:photo.alt,loading:'lazy',referrerPolicy:'no-referrer'})
       img.onerror=()=>figure.remove()
-      figure.append(img,el('figcaption',photo.caption))
+      open.onclick=()=>{showPhoto(index);dialog.showModal()}
+      open.append(img)
+      figure.append(open,el('figcaption',photo.caption))
       gallery.append(figure)
     }
     const restaurants=el('div')
@@ -89,7 +127,7 @@ if(screen){
     right.append(section('Let’s break the ice',...paragraph('Favorite food',details.food),el('h3','Favorite restaurants and food spots'),restaurants,...paragraph('Things I love doing',details.activities),el('p','Conversation starter: What was your favorite thing about your first week in Canada?','profile-icebreaker')),section('Photo gallery',photos.length?gallery:el('p','No photos shared yet.')))
     const columns=el('div','','profile-columns')
     columns.append(left,right)
-    content.replaceChildren(el('div','','profile-cover'),hero,columns)
+    content.replaceChildren(el('div','','profile-cover'),hero,columns,dialog)
   }
   async function load(){
     const demo=exampleStudents.find(s=>s.id===id)

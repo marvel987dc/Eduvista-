@@ -27,6 +27,9 @@ const { preview=false } = Astro.props
 .forum-filters{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:.8rem;margin:1.2rem 0}
 .forum-filters label,.forum-editor label{display:grid;gap:.4rem;font-size:.86rem;font-weight:650}
 .forum-editor{background:white;border:1px solid var(--line);padding:1.5rem;border-radius:20px;margin:1rem 0}
+.forum-editor input[type=file]{width:100%;min-height:3.2rem;padding:.45rem;border:1px dashed #aaa3b7;border-radius:12px;background:#faf9fd;cursor:pointer}
+.forum-editor input[type=file]::file-selector-button{min-height:2.3rem;margin-right:.75rem;border:0;border-radius:9px;padding:.55rem .9rem;background:#5f4e87;color:white;font:inherit;font-weight:700;cursor:pointer;transition:.18s ease}
+.forum-editor input[type=file]::file-selector-button:hover{background:#4f406f}
 #forum-status{margin:1rem 0;color:#5d5365;font-size:.9rem}
 .forum-list{display:grid;gap:1rem;max-width:900px}
 .forum-list.preview{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
