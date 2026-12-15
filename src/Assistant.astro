@@ -19,7 +19,7 @@ const prompts = ['How do I find housing?', 'What should I budget for?', 'Where c
       <label for="ev-question">Your question</label>
       <div><input type="text" id="ev-question" name="question" placeholder="Ask EduVista…" required maxlength="300" autocomplete="off"/>
       <button aria-label="Send question" class="send">↑</button></div>
-      <small>Answers link to official sources.</small>{cloudEnabled && <label class="opt"><input type="checkbox" name="cloud"/> Use Gemini for this question (signed-in users)</label>}
+      <small>Local guides link to official sources. Gemini can answer general questions; check any important details with the institution or government.</small>{cloudEnabled && <label class="opt"><input type="checkbox" name="cloud"/> Use Gemini for this question (sign in required)</label>}
     </form>
   </section>
   <button type="button" class="launcher" title="Drag to move. Use arrow keys to adjust or Home to reset." aria-describedby="ev-move-help" aria-controls="ev-assistant-panel" aria-expanded="false"><span aria-hidden="true">✦</span> Ask EduVista</button>

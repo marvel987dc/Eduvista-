@@ -94,10 +94,27 @@ function positionAssistant(widget, launcher, panel) {
 
 async function askGemini(question) {
   const { db } = await import('./db.js')
-  if (!db || !(await db.auth.getSession()).data.session) return null
+  if (!db) throw Error('Supabase is not configured in the frontend.')
+  const { data: sessionData, error: sessionError } = await db.auth.getSession()
+  if (sessionError) throw Error('Could not verify your sign-in: ' + sessionError.message)
+  if (!sessionData.session) throw Error('Sign in before using Gemini.')
   const { data, error } = await db.functions.invoke('eduvista-chat', {body:{question}})
-  const source = sources.find(entry => entry[2] === data?.url)
-  return !error && source && typeof data.answer === 'string' ? [source[0],data.answer,source[2]] : null
+  if (error) {
+    let message = error.message || 'The Gemini function could not be reached.'
+    if (error.context instanceof Response) {
+      try {
+        const detail = await error.context.clone().json()
+        if (typeof detail.message === 'string') message = detail.message
+      } catch {
+        message = 'Gemini function returned HTTP ' + error.context.status + '. ' + message
+      }
+    }
+    throw Error(message)
+  }
+  if (typeof data?.answer !== 'string' || !data.answer.trim()) {
+    throw Error('Gemini returned an invalid response. Check the Edge Function logs.')
+  }
+  return { answer:data.answer, source:sources.find(entry => entry[2] === data.url) }
 }
 
 for (const widget of document.querySelectorAll('.ev-assistant')) {
@@ -145,14 +162,28 @@ for (const widget of document.querySelectorAll('.ev-assistant')) {
     const response = bubble('Searching official resources…')
     try {
       const cloud = form.elements.cloud?.checked
-      const remote = cloud ? await askGemini(question).catch(() => null) : null
-      const source = remote || await answer(question)
+      if (cloud) {
+        try {
+          const remote = await askGemini(question)
+          response.textContent = remote.answer
+          if (remote.source) {
+            const link = document.createElement('a')
+            link.href = remote.source[2]
+            link.textContent = 'Official source · ' + new URL(remote.source[2]).hostname
+            response.append(link)
+          }
+        } catch (error) {
+          response.textContent = 'Gemini unavailable: ' + (error instanceof Error ? error.message : 'Unknown error.')
+        }
+        return
+      }
+      const source = await answer(question)
       if (source) {
         const [title, body, url] = source
         const link = document.createElement('a')
         link.href = url
         link.textContent = 'Official source · ' + new URL(url).hostname
-        response.textContent = (cloud && !remote ? 'Local guide · ' : '') + title + ' — ' + body
+        response.textContent = title + ' — ' + body
         response.append(link)
       } else {
         response.textContent = 'I couldn’t find a source for that question. Try a school name, housing, budgeting or study permits.'
