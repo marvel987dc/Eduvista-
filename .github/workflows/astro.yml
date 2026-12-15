@@ -16,6 +16,7 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm test
+      - run: node --experimental-strip-types --test tests/gemini-retry.test.mjs
       - run: npm run build
       - run: test -s dist/index.html && test -s dist/account/index.html && test -s dist/messages/index.html
       - name: Browser smoke test

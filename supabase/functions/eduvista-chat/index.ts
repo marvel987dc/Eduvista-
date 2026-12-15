@@ -46,12 +46,19 @@ Deno.serve(async request => {
       contents:[{role:"user",parts:[{text:question}]}],
       generationConfig:{responseMimeType:"application/json",maxOutputTokens:600}
     }
-    const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent", {
-      method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},
-      body:JSON.stringify(options),signal:AbortSignal.timeout(20000)
-    })
-    if (!result.ok) return failure("GEMINI_API_ERROR", "Google Gemini returned HTTP " + result.status + ". Check the model name, API key, and Google AI API access.", 502)
-    const data = await result.json()
+    let result: Response | undefined
+    for (let attempt = 0; attempt < 3; attempt++) {
+      result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent", {
+        method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},
+        body:JSON.stringify(options),signal:AbortSignal.timeout(20000)
+      })
+      if (result.status !== 503 || attempt === 2) break
+      // A provider overload is transient. Retry twice without consuming another user quota.
+      await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt + Math.random() * 300))
+    }
+    if (result!.status === 503) return failure("GEMINI_OVERLOADED", "Google Gemini is temporarily overloaded (HTTP 503). Please try again shortly.", 503)
+    if (!result!.ok) return failure("GEMINI_API_ERROR", "Google Gemini returned HTTP " + result!.status + ". Check the model name, API key, and Google AI API access.", 502)
+    const data = await result!.json()
     const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.at(-1)?.text || "{}")
     const record = Number.isInteger(parsed.source) && sources[parsed.source]
     if (typeof parsed.answer !== "string" || !parsed.answer.trim()) {
