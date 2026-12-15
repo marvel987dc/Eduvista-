@@ -25,6 +25,10 @@ To grant institutional staff access, verify their relationship independently, an
 
 Students can register, opt into discovery, save real profiles and send participant-only messages. Demo student photos and stories are illustrative and cannot receive messages. News is a curated snapshot and shows campus posts only for the selected school.
 
+## Live messaging
+
+Apply `supabase/migrations/20261215050000_student_chat_realtime.sql` after the member onboarding migration. In Supabase Dashboard → Realtime Settings, disable **Allow public access** so private presence channels are enforced. The chat then shows presence only to the two participants in that conversation, and incoming messages update live. Presence means the student currently has that conversation open.
+
 Optional Gemini setup: see [docs/assistant.md](docs/assistant.md). The default assistant uses sources bundled with the application.
 
 ## Checks
