@@ -1,11 +1,27 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { build } from 'esbuild'
+await build({entryPoints:['src/photo.js'],bundle:true,platform:'browser',format:'esm',outfile:'dist/photo-test.js'})
 const browser=await chromium.launch({channel:'chrome'})
 try{
   const page=await browser.newPage({baseURL:'http://localhost:4173',viewport:{width:390,height:844}})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.goto('/')
+  const uploads=await page.evaluate(async()=>{
+    const {preparePhoto}=await import('/photo-test.js')
+    const canvas=document.createElement('canvas')
+    canvas.width=2048;canvas.height=1200
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='blue';ctx.fillRect(0,0,canvas.width,canvas.height)
+    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+    const large=new File([png,new Uint8Array(11*1024*1024)],'large.png',{type:'image/png'})
+    const tiff=Uint8Array.from(atob('SUkqAAgAAAAKAAABBAABAAAABAAAAAEBBAABAAAABAAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBBAABAAAABAAAABcBBAABAAAAMAAAABwBAwABAAAAAQAAAAAAAAAIAAgACAB4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFp4tFo='),c=>c.charCodeAt(0))
+    const gif=Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'),c=>c.charCodeAt(0))
+    const outputs=await Promise.all([preparePhoto(large),preparePhoto(new File([tiff],'photo.tiff',{type:'image/tiff'})),preparePhoto(new File([gif],'photo.gif',{type:''}))])
+    return outputs.map(value=>value.startsWith('data:image/jpeg;base64,')&&value.length<=350000)
+  })
+  assert.deepEqual(uploads,[true,true,true])
   await page.getByRole('heading',{name:/Your dreams start here/}).waitFor()
   await page.locator('#term').fill('montreal')
   await page.getByText('1 program',{exact:true}).waitFor()

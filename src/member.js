@@ -1,6 +1,6 @@
 import { db } from './db.js'
 import { schools } from './catalog.js'
-import { preparePhoto } from './photo.js'
+import { preparePhoto,acceptedPhotos } from './photo.js'
 import { mapsLink,isPhoto } from './profile-public.js'
 import { safeContactEmail,safeLinkedIn } from './student-profile-data.js'
 import './member.css'
@@ -58,24 +58,32 @@ export async function memberEditor(root,user){
   const slots=wrap('member-photo-grid')
   const uploads=new Map()
   for(let slot=1;slot<=6;slot++){
-    const input=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp'})
+    const input=el('input',{type:'file',accept:acceptedPhotos,className:'member-file-input',id:'member-file-'+slot})
+    input.setAttribute('aria-label',slot===1?'Choose profile photo':'Choose gallery photo '+slot)
     const caption=el('input',{maxLength:120,value:photos.get(slot)?.caption||'',placeholder:'Photo caption (optional)'})
     const image=el('img',{alt:'Photo '+slot,hidden:!photos.has(slot),src:photos.get(slot)?.photo_data||''})
+    const empty=el('span',{className:'member-photo-empty',textContent:slot===1?'No profile photo yet':'Add a photo'})
+    if(photos.has(slot)) empty.hidden=true
+    const preview=wrap('member-photo-preview',empty,image)
+    const uploadLabel=el('label',{className:'member-upload-label',htmlFor:'member-file-'+slot})
+    uploadLabel.append(el('span',{className:'member-upload-icon',textContent:'+'}),el('span',{className:'member-upload-copy'},el('strong',{textContent:'Choose photo'}),el('small',{textContent:'JPG, PNG, HEIC or other image'})))
     const remove=button('Remove photo',async()=>{
       const saved=photos.has(slot)
       if(saved&&!confirm('Remove this photo from your gallery?'))return
       try{
         if(saved)await result(db.from('profile_photos').delete().eq('owner',user).eq('slot',slot))
-        photos.delete(slot);input.value='';caption.value='';image.hidden=true;image.removeAttribute('src');status.textContent='Photo removed.'
+        photos.delete(slot);input.value='';caption.value='';image.hidden=true;image.removeAttribute('src');preview.classList.remove('has-photo');empty.hidden=false;status.textContent='Photo removed.'
       }catch{status.textContent='Could not remove photo. Try again.'}
     })
     input.addEventListener('change',async()=>{
       if(!input.files?.[0])return
-      try{const data=await preparePhoto(input.files[0]);image.src=data;image.hidden=false}
+      try{const data=await preparePhoto(input.files[0]);image.src=data;image.hidden=false;empty.hidden=true;preview.classList.add('has-photo')}
       catch(error){input.value='';status.textContent=error.message}
     })
     uploads.set(slot,{input,caption})
-    slots.append(wrap('member-photo',text('strong',slot===1?'Profile photo':'Gallery photo '+slot),image,label('Upload image',input),label('Caption',caption),remove))
+    const card=wrap('member-photo',text('strong',slot===1?'Profile photo':'Gallery photo '+slot),preview,uploadLabel,label('Caption',caption),remove)
+    if(photos.has(slot)) preview.classList.add('has-photo')
+    slots.append(card)
   }
   const consent=el('input',{type:'checkbox',required:true,checked:Boolean(profile.member_joined_at&&profile.visible)})
   const final=wrap('member-step stack',text('h2','Photos and contact'),note('Add up to six photos. The first photo is used as your profile picture. Photos and profile stories will be visible to visitors once you publish.'),slots,

@@ -1,32 +1,50 @@
 ---
 import { schools } from './catalog.js'
+import campusPhoto from './assets/images/campus.webp'
 const { preview=false } = Astro.props
 ---
-<section class="forum" data-preview={String(preview)} aria-label="Student community">
+<section class="forum" data-preview={String(preview)} data-campus-photo={campusPhoto.src} aria-label="Student community">
   {preview && <div class="section-head"><div><p class="overline">SHARED EXPERIENCES</p><h2>Life abroad, in their own words.</h2><p>Ask questions, find advice and hear what student life is really like.</p></div><a class="text-link" href="/community/">See all discussions →</a></div>}
-  {!preview && <div class="forum-intro"><div><h2>What's on your mind?</h2><p>Share your story, ask for advice, or review your school.</p></div><button class="primary" id="forum-compose">+ Create a post</button></div>}
+  {!preview && <div class="forum-intro"><div><h2>Find your people and share your story</h2><p>Join interest groups, meet students from other colleges, and share advice or experiences.</p></div><button class="primary" id="forum-compose">+ Create a post</button></div>}
   {!preview && <form id="forum-editor" class="forum-editor stack" hidden>
     <h2>Share with the community</h2>
     <p class="muted">Posts, your display name and any attached photo are public. Share only what you want others to see.</p>
     <label>Post type<select name="category"><option value="experience">Experience</option><option value="review">University review</option><option value="advice">Advice</option><option value="question">Question</option></select></label>
     <label>Institution<select name="school"><option value="">General / Canada</option>{schools.map(s=><option value={s.slug}>{s.name}</option>)}</select></label>
+    <label>Share with<select name="group_id"><option value="">Everyone in the community</option></select></label>
     <label id="rating-field" hidden>Rating<select name="rating"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></label>
     <label>Title<input name="title" required maxlength="100" placeholder="What would you like to share?"/></label>
     <label>Your story<textarea name="body" required maxlength="2000" placeholder="Tell students about your experience…"></textarea></label>
-    <label>Photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+    <label>Photo (optional)<input name="photo" type="file" accept="image/*,.heic,.heif,.tif,.tiff,.jp2,.jxl,.jfif,.bmp,.ico"/></label>
     <div class="row"><button type="submit">Publish post</button><button id="forum-cancel" type="button" class="secondary">Cancel</button></div>
   </form>}
-  {!preview && <div class="forum-filters"><label>Topic<select id="forum-topic"><option value="">All topics</option><option value="experience">Experiences</option><option value="review">University reviews</option><option value="advice">Advice</option><option value="question">Questions</option></select></label><label>Institution<select id="forum-school"><option value="">All institutions</option>{schools.map(s=><option value={s.slug}>{s.name}</option>)}</select></label><label>Search<input id="forum-search" type="search" placeholder="Search stories and questions"/></label></div>}
+  {!preview && <section class="community-hub" aria-labelledby="community-hub-title">
+    <div class="community-hub-heading"><div><p class="overline">MEET THROUGH SHARED INTERESTS</p><h2 id="community-hub-title">Find your community</h2><p>Find a court partner, a study circle, or people who share your favourite hobby. Join a group to chat and plan your next meetup.</p></div><button id="community-create-toggle" type="button" class="primary">+ Create a community</button></div>
+    <form id="community-create-form" class="community-create-form" hidden>
+      <h3>Bring people together</h3><p class="muted">Your community name, description and meeting place are public. You will become its organizer.</p>
+      <div class="community-form-grid"><label>Community name<input name="name" required maxlength="80" placeholder="e.g. Toronto weekend runners"/></label><label>What is it about?<select name="category" required><option value="sport">Sports</option><option value="study">Study</option><option value="hobby">Hobbies</option><option value="arts">Music &amp; arts</option><option value="other">Other interests</option></select></label></div>
+      <label>Tell students what to expect<textarea name="description" required maxlength="300" placeholder="What will you do together? Who can join?"></textarea></label>
+      <div class="community-form-grid"><label>Usual meeting place (optional)<input name="location_name" maxlength="120" placeholder="e.g. Campus library, Toronto"/></label><label>Map link (optional)<input name="location_url" type="url" maxlength="500" placeholder="https://maps.google.com/..."/></label></div>
+      <div class="row"><button type="submit" class="primary">Create community</button><button id="community-create-cancel" type="button" class="secondary">Cancel</button></div>
+    </form>
+    <div id="community-groups" class="community-groups" aria-label="Available communities"></div>
+    <div id="community-group-detail" class="community-group-detail" aria-live="polite"><p class="muted">Choose a community to see its team, members and posts.</p></div>
+  </section>}
+  {!preview && <div class="forum-filters"><label>Community<select id="forum-group"><option value="">All communities</option></select></label><label>Topic<select id="forum-topic"><option value="">All topics</option><option value="experience">Experiences</option><option value="review">University reviews</option><option value="advice">Advice</option><option value="question">Questions</option></select></label><label>Institution<select id="forum-school"><option value="">All institutions</option>{schools.map(s=><option value={s.slug}>{s.name}</option>)}</select></label><label>Search<input id="forum-search" type="search" placeholder="Search stories and questions"/></label></div>}
   <p id="forum-status" role="status"></p>
   <div id="forum-list" class:list={['forum-list',{preview}]}></div>
+  {!preview && <button id="forum-more" class="secondary" type="button" hidden>Load older posts</button>}
 </section>
 <script>import './forum.js'</script>
 <style is:global>
 .forum-intro{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:#e5e0f4;border-radius:24px;padding:1.6rem;margin-bottom:1.3rem}
 .forum-intro h2{font-size:1.65rem}.forum-intro p{margin-top:.4rem}
-.forum-filters{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:.8rem;margin:1.2rem 0}
+.forum-filters{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;gap:.8rem;margin:1.2rem 0}
 .forum-filters label,.forum-editor label{display:grid;gap:.4rem;font-size:.86rem;font-weight:650}
 .forum-editor{background:white;border:1px solid var(--line);padding:1.5rem;border-radius:20px;margin:1rem 0}
+.forum-editor input[type=file]{width:100%;min-height:3.2rem;padding:.45rem;border:1px dashed #aaa3b7;border-radius:12px;background:#faf9fd;cursor:pointer}
+.forum-editor input[type=file]::file-selector-button{min-height:2.3rem;margin-right:.75rem;border:0;border-radius:9px;padding:.55rem .9rem;background:#5f4e87;color:white;font:inherit;font-weight:700;cursor:pointer;transition:.18s ease}
+.forum-editor input[type=file]::file-selector-button:hover{background:#4f406f}
 #forum-status{margin:1rem 0;color:#5d5365;font-size:.9rem}
 .forum-list{display:grid;gap:1rem;max-width:900px}
 .forum-list.preview{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
@@ -36,4 +54,79 @@ const { preview=false } = Astro.props
 .forum-meta{color:#6a6271;font-size:.8rem}.forum-tag{background:#d9f3ef;color:#284941;border-radius:999px;padding:.25rem .7rem;font-size:.78rem;font-weight:650;display:inline-block;align-self:start}
 .forum-post h3{font-size:1.45rem}.forum-body{white-space:pre-wrap;color:#4d4455}.forum-photo{width:100%;max-height:480px;object-fit:contain;background:#f7f6f9;border-radius:14px}.forum-comments{border-top:1px solid var(--line);padding-top:.8rem;display:grid;gap:.8rem}.forum-comment{padding:.8rem;background:#f7f6f9;border-radius:12px}.forum-comment p{white-space:pre-wrap}.forum-post .secondary,.forum .secondary{background:#f3eff7;color:var(--ink);font-size:.85rem}.forum-comment-form{display:grid;gap:.5rem}.forum-list.preview .forum-body{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:700px){.forum-filters,.forum-list.preview{grid-template-columns:1fr}.forum-post{padding:1.1rem}}
+.community-hub{margin:2rem 0 2.5rem;padding:clamp(1.1rem,3vw,2rem);border:1px solid #e6e1eb;border-radius:26px;background:linear-gradient(145deg,#fbfaff,#f1eff9)}
+.community-hub-heading{display:flex;justify-content:space-between;align-items:end;gap:1rem;margin-bottom:1.15rem}
+.community-hub-heading h2{margin:.35rem 0;font-size:clamp(1.7rem,3vw,2.2rem);letter-spacing:-.045em}
+.community-hub-heading p:not(.overline){max-width:65ch;color:#5d5365}
+.community-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
+.community-group-card{display:flex;align-items:center;gap:.8rem;min-width:0;padding:1rem;border:1px solid #e5dfeb;border-radius:17px;background:#fff;color:#2d2635;text-align:left;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.community-group-card:hover,.community-group-card[aria-pressed=true]{transform:translateY(-2px);border-color:#b9acd2;box-shadow:0 10px 24px #30243c12}
+.community-group-card[aria-pressed=true]{background:#f4f0fb}
+.community-group-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:#e8e2f5;font-size:1.4rem}
+.community-group-card:nth-child(4n + 2) .community-group-icon{background:#dff3ee}
+.community-group-card:nth-child(4n + 3) .community-group-icon{background:#fff1c8}
+.community-group-card:nth-child(4n + 4) .community-group-icon{background:#fbe5eb}
+.community-group-copy{display:grid;gap:.2rem;min-width:0}
+.community-group-copy strong{overflow-wrap:anywhere}
+.community-group-copy small{color:#706777}
+.community-group-detail{margin-top:1rem;padding:1.2rem;border:1px solid #e4dfea;border-radius:18px;background:#fff}
+.community-group-detail:empty{display:none}
+.community-group-detail h3,.community-group-detail h4{margin:0}
+.community-group-overview{display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap}
+.community-group-overview p{margin:.35rem 0;color:#62596b}
+.community-group-stats{display:flex;gap:.55rem;flex-wrap:wrap;margin:.8rem 0}
+.community-group-stats span{padding:.35rem .7rem;border-radius:999px;background:#f0edf7;color:#493b60;font-size:.8rem;font-weight:700}
+.community-group-rosters{display:grid;grid-template-columns:1fr 1.5fr;gap:1rem;margin-top:1rem}
+.community-group-rosters section{min-width:0;padding:1rem;border-radius:14px;background:#f8f7fa}
+.community-group-rosters h4{margin-bottom:.65rem}
+.community-group-people{display:flex;flex-wrap:wrap;gap:.5rem}
+.community-group-person{padding:.35rem .65rem;border:1px solid #e3deea;border-radius:999px;background:#fff;color:#453b50;font-size:.82rem}
+.community-group-person.team{border-color:#cfe8e0;background:#e8f5f0;color:#275748}
+.community-public-note{margin-top:.7rem;font-size:.82rem;color:#696070}
+.community-empty{color:#716879;font-size:.88rem}
+#forum-more{margin-top:1rem}
+.forum-post[data-group]{border-left:4px solid #8371a9}
+.community-hub-heading .primary{flex:none;align-self:center}
+.community-create-form{display:grid;gap:.9rem;padding:1.3rem;margin:0 0 1.1rem;border:1px solid #dcd5e9;border-radius:18px;background:#fff;box-shadow:0 12px 28px #31253e0b}
+.community-create-form[hidden]{display:none}
+.community-create-form h3{font-size:1.3rem}
+.community-create-form label{display:grid;gap:.35rem;font-size:.84rem;font-weight:700}
+.community-create-form input,.community-create-form select,.community-create-form textarea,.community-event-form input,.community-event-form textarea,.community-chat-composer textarea{width:100%;min-width:0;padding:.72rem .82rem;border:1px solid #c8c0d2;border-radius:11px;background:#fff;color:#2d2635;font:inherit}
+.community-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.community-create-form textarea{min-height:92px;resize:vertical}
+.community-groups{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.community-group-card{min-height:112px;align-items:start;background:linear-gradient(145deg,#fff,#f8f6fd);box-shadow:0 4px 16px #2f24420b}
+.community-group-card:hover,.community-group-card:focus-visible{transform:translateY(-3px);box-shadow:0 13px 28px #30243c1c}
+.community-group-icon{width:52px;height:52px;font-size:1.65rem}
+.community-group-copy strong{font-size:1rem;line-height:1.2}
+.community-group-copy small{line-height:1.4}
+.community-category{display:inline-block;margin-bottom:.38rem;color:#6c538f;font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.community-organizer{display:inline-flex;align-items:center;padding:.58rem .85rem;border-radius:999px;background:#dff3ee;color:#275748;font-size:.82rem;font-weight:800}
+.community-experiences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.community-experiences>section{min-width:0;padding:1rem;border:1px solid #e9e4ef;border-radius:16px;background:#fbfafc}
+.community-experiences h4{margin:0 0 .75rem;font-size:1.08rem}
+.community-gallery-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:.5rem;min-height:160px}
+.community-gallery-photo,.community-gallery-example{width:100%;height:180px;border-radius:13px;object-fit:cover}
+.community-gallery-example{display:grid;place-items:center;padding:.7rem;background:linear-gradient(145deg,#dcd6f0,#c8eee7);color:#3d3150;text-align:center;white-space:pre-line;font-size:1.05rem;font-weight:750}
+.community-activity{display:grid;align-content:start;gap:.7rem}
+.community-activity>.secondary{justify-self:start}
+.community-event{display:grid;gap:.3rem;padding:.85rem;border:1px solid #e1dce9;border-radius:12px;background:#fff}
+.community-event time,.community-event span:not(.community-category){color:#675c70;font-size:.78rem}
+.community-event p{margin:0;color:#5a5263;font-size:.85rem}
+.community-event .secondary{justify-self:start}
+.community-event a,.community-group-stats a{color:#553c8d;text-decoration:underline;font-size:.8rem;font-weight:700}
+.community-event-example{border-style:dashed;background:#f5f2fb}
+.community-event-form{display:grid;gap:.55rem;margin-top:.3rem;padding-top:.8rem;border-top:1px solid #e5e1e9}
+.community-event-form h5{margin:0;font-size:.95rem}
+.community-event-form button{justify-self:start}
+.community-chat{grid-column:1/-1}
+.community-chat-history{display:grid;align-content:start;gap:.6rem;max-height:280px;overflow:auto;padding:.65rem;border:1px solid #e6e1ed;border-radius:12px;background:#fff}
+.community-chat-message{display:grid;gap:.2rem;max-width:85%;justify-self:start;padding:.65rem .85rem;border-radius:12px 12px 12px 3px;background:#f0edf7;overflow-wrap:anywhere}
+.community-chat-message.mine{justify-self:end;border-radius:12px 12px 3px 12px;background:#d9f2ed}
+.community-chat-message strong{font-size:.78rem}.community-chat-message p{margin:0;white-space:pre-wrap;font-size:.87rem}.community-chat-message time{color:#766d7e;font-size:.69rem}
+.community-chat-composer{display:flex;align-items:end;gap:.6rem}.community-chat-composer textarea{resize:vertical}.community-chat-composer button{flex:none}
+.community-chat>.secondary{justify-self:start}
+@media(max-width:900px){.community-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.community-experiences,.community-form-grid{grid-template-columns:1fr}.community-chat{grid-column:auto}}
+@media(max-width:560px){.community-groups,.community-group-rosters{grid-template-columns:1fr}.community-group-card{padding:.8rem}.community-group-detail{padding:.9rem}.community-hub-heading{align-items:start;flex-direction:column}.community-chat-composer{flex-direction:column;align-items:stretch}}
 </style>

@@ -48,6 +48,8 @@ const submit = text => el('button', { type: 'submit', value: text }, text)
 const title = text => el('h2', {}, text)
 const message = id => link('Message', '/messages/?to=' + encodeURIComponent(id))
 let me
+let activePresenceChannel
+let activeMessageChannel
 
 function selectInstitution(current = '') {
   const select = el('select', {}, el('option', { value: '' }, 'No preference'),
@@ -231,24 +233,178 @@ async function directory(staffMode) {
 
 async function messages() {
   const to = new URLSearchParams(location.search).get('to')
-  const recent = await read(db.from('messages').select('sender,recipient').order('id', { ascending: false }).limit(500))
-  const ids = [...new Set(recent.map(m => m.sender === me ? m.recipient : m.sender))]
+  if (activePresenceChannel) {
+    await db.removeChannel(activePresenceChannel)
+    activePresenceChannel = null
+  }
+  if (activeMessageChannel) {
+    await db.removeChannel(activeMessageChannel)
+    activeMessageChannel = null
+  }
+
+  const recent = await read(db.from('messages').select('id,sender,recipient,body,created_at')
+    .order('created_at', { ascending: false }).limit(500))
+  const latestByPeer = new Map()
+  for (const message of recent) {
+    const peerId = message.sender === me ? message.recipient : message.sender
+    if (!latestByPeer.has(peerId)) latestByPeer.set(peerId, message)
+  }
+  const ids = [...latestByPeer.keys()]
   const contacts = ids.length ? await read(db.from('profiles').select('name,id').in('id', ids)) : []
-  show(box('row', link('Find students', '/network/'), button('Refresh', messages)),
-    box('row', ...ids.map(id => link(contacts.find(p => p.id === id)?.name || 'Student', '/messages/?to=' + id))))
-  if (!to || to === me) return content.append(note('Choose a conversation or find a student to message.'))
-  const peer = await read(db.from('profiles').select('name,id').eq('id', to).single())
-  const history = await read(db.from('messages').select('*')
-    .or('sender.eq.' + peer.id + ',recipient.eq.' + peer.id).order('id', { ascending: false }).limit(100))
-  const body = el('textarea', { required: true, maxLength: 2000 })
-  content.append(title(peer.name || 'Student'), ...history.reverse().map(m => box('card',
-    note((m.sender === me ? 'You' : peer.name) + ' · ' + new Date(m.created_at).toLocaleString()), m.body)),
-  form(async () => {
-    if (!body.value.trim()) throw Error('Write a message first.')
-    await read(db.from('messages').insert({ sender: me, recipient: peer.id, body: body.value.trim() }))
-    await messages()
-    content.querySelector('textarea')?.focus()
-  }, label('New message', body), submit('Send')))
+  const contactById = new Map(contacts.map(person => [person.id, person]))
+  const selectedId = to && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(to) && to !== me ? to : ''
+  const shell = box('messages-shell')
+  const sidebar = box('messages-sidebar')
+  const inboxHeading = box('messages-inbox-heading',
+    box('', title('Messages'), note(ids.length ? ids.length + (ids.length === 1 ? ' conversation' : ' conversations') : 'Your private conversations')),
+    link('Find students', '/network/'))
+  const search = el('input', { type: 'search', placeholder: 'Search conversations' })
+  search.setAttribute('aria-label', 'Search conversations')
+  const conversationList = box('messages-conversations')
+  for (const id of ids) {
+    const person = contactById.get(id)
+    const name = person?.name || 'Student'
+    const latest = latestByPeer.get(id)
+    const item = link('', '/messages/?to=' + encodeURIComponent(id))
+    item.className = 'message-conversation' + (id === selectedId ? ' selected' : '')
+    item.setAttribute('aria-current', id === selectedId ? 'page' : 'false')
+    item.dataset.search = name.toLowerCase()
+    const avatar = el('span', { className: 'message-avatar' }, name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase() || 'S')
+    const details = box('message-conversation-details')
+    const top = box('message-conversation-top', el('strong', {}, name), el('time', { dateTime: latest.created_at }, new Date(latest.created_at).toLocaleDateString()))
+    const preview = el('span', { className: 'message-preview' }, (latest.sender === me ? 'You: ' : '') + latest.body)
+    details.append(top, preview)
+    item.append(avatar, details)
+    conversationList.append(item)
+  }
+  if (!ids.length) conversationList.append(note('No conversations yet. Find a student to start one.'))
+  search.addEventListener('input', () => {
+    const term = search.value.trim().toLowerCase()
+    for (const item of conversationList.querySelectorAll('.message-conversation')) {
+      item.hidden = !item.dataset.search.includes(term)
+    }
+  })
+  sidebar.append(inboxHeading, search, conversationList)
+
+  const thread = box('messages-thread')
+  if (!selectedId) {
+    thread.append(box('messages-empty',
+      el('span', { className: 'messages-empty-icon' }, '✉'),
+      title('Your conversations, all in one place'),
+      note('Choose a conversation or find a student to start chatting.')))
+    shell.append(sidebar, thread)
+    show(shell)
+    return
+  }
+
+  const peer = await read(db.from('profiles').select('name,id').eq('id', selectedId).single())
+  const peerName = peer.name || 'Student'
+  const peerAvatar = el('span', { className: 'message-avatar large' }, peerName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase() || 'S')
+  const online = el('span', { className: 'message-presence', textContent: 'Connecting…' })
+  online.setAttribute('role', 'status')
+  const inboxLink = link('← Inbox', '/messages/')
+  inboxLink.className = 'messages-back'
+  const threadHeader = box('messages-thread-header',
+    inboxLink,
+    peerAvatar,
+    box('messages-peer-details', el('strong', {}, peerName), online))
+  const history = box('messages-history')
+  const composer = el('form', { className: 'messages-composer' })
+  const body = el('textarea', { required: true, maxLength: 2000, rows: 1, placeholder: 'Write a message…' })
+  body.setAttribute('aria-label', 'Write a message')
+  const send = submit('Send')
+  composer.append(body, send)
+  thread.append(threadHeader, history, composer)
+  shell.append(sidebar, thread)
+  show(shell)
+
+  async function loadHistory() {
+    const rows = await read(db.from('messages').select('id,sender,recipient,body,created_at')
+      .or('sender.eq.' + peer.id + ',recipient.eq.' + peer.id).order('created_at', { ascending: false }).limit(100))
+    rows.reverse()
+    history.replaceChildren()
+    if (!rows.length) {
+      history.append(box('messages-empty-history', el('strong', {}, 'Start the conversation'), note('Send a friendly hello to ' + peerName + '.')))
+      return
+    }
+    for (const message of rows) {
+      const mine = message.sender === me
+      const bubble = box('message-bubble' + (mine ? ' mine' : ''),
+        el('p', {}, message.body),
+        el('time', { dateTime: message.created_at }, new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })))
+      history.append(box('message-row' + (mine ? ' mine' : ''), bubble))
+    }
+    history.scrollTop = history.scrollHeight
+  }
+
+  await loadHistory()
+  composer.onsubmit = async event => {
+    event.preventDefault()
+    const text = body.value.trim()
+    if (!text) return
+    send.disabled = true
+    try {
+      await read(db.from('messages').insert({ sender: me, recipient: peer.id, body: text }))
+      body.value = ''
+      await loadHistory()
+      body.focus()
+    } catch (error) {
+      status.textContent = error.message || 'Could not send your message. Please try again.'
+    } finally {
+      send.disabled = false
+    }
+  }
+  body.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      composer.requestSubmit()
+    }
+  })
+
+  const pair = [me, peer.id].sort()
+  const presence = db.channel('student-chat:' + pair.join(':'), {
+    config: { private: true, presence: { key: me } }
+  })
+  activePresenceChannel = presence
+  function updatePresence() {
+    const state = presence.presenceState()
+    const isOnline = Boolean(state[peer.id]?.length)
+    online.textContent = isOnline ? 'Online in this chat' : 'Offline'
+    online.dataset.online = String(isOnline)
+  }
+  presence.on('presence', { event: 'sync' }, updatePresence)
+  presence.subscribe(async connection => {
+    if (connection !== 'SUBSCRIBED') {
+      if (connection === 'CHANNEL_ERROR' || connection === 'TIMED_OUT') {
+        online.textContent = 'Status unavailable'
+        online.dataset.online = 'unknown'
+      }
+      return
+    }
+    try {
+      await presence.track({ online_at: new Date().toISOString() })
+      updatePresence()
+    } catch {
+      online.textContent = 'Status unavailable'
+      online.dataset.online = 'unknown'
+    }
+  })
+
+  const refreshThread = payload => {
+    const message = payload.new
+    if ((message.sender === me && message.recipient === peer.id) ||
+        (message.sender === peer.id && message.recipient === me)) {
+      loadHistory().catch(error => { status.textContent = error.message || 'Could not refresh messages.' })
+    }
+  }
+  activeMessageChannel = db.channel('student-messages:' + me)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'recipient=eq.' + me }, refreshThread)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'sender=eq.' + me }, refreshThread)
+    .subscribe(connection => {
+      if (connection === 'CHANNEL_ERROR' || connection === 'TIMED_OUT') {
+        status.textContent = 'Live updates are unavailable. Refresh to check for new messages.'
+      }
+    })
 }
 
 if (root) {

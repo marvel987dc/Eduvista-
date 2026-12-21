@@ -43,4 +43,10 @@ Apply `supabase/migrations/20261215030000_student_profiles.sql` after the forum 
 
 Apply `supabase/migrations/20261215040000_member_onboarding.sql` after the detailed profile migration. In Authentication → URL Configuration, add http://localhost:4321/join/ to the allowed redirects. A registered student can complete the three-step onboarding at /join/ and explicitly publish the profile, including up to six compressed photos. The first photo is their avatar. A member can use /member/ to view incoming messages, community posts, news and edit their profile. Public membership allows signed-out visitors to view public profile details and photos; optional contact information is available only to authorized signed-in viewers. Google Maps links are plain search links.
 
+## Interactive communities
+
+The Community page helps students find people through shared interests. Visitors can browse group descriptions, public member rosters, photos shared in group posts, and upcoming meetups. Signed-in students can join, chat with current members, and create activities. A student with a display name can create a group and becomes its organizer. The initial gallery and meetup ideas are labeled examples until members contribute real content.
+
+Apply `supabase/migrations/20261221000000_community_groups_interactive.sql` after `20261216000000_community_groups.sql` to enable group creation, chat, and events. For existing databases, apply only the new migration. See [docs/community-groups.md](docs/community-groups.md) for setup and authorization details.
+
 No deployment configured.
