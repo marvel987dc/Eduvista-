@@ -190,6 +190,20 @@ if(root){
       if(event.location_name) card.append(element('span','📍 '+event.location_name))
       const href=safeMapLink(event.location_url)
       if(href) card.append(anchor('View meeting place on map ↗',href))
+      if(user&&(event.created_by===user.id||group.created_by===user.id)){
+        card.append(button('Cancel activity',async click=>{
+          if(!confirm('Cancel this activity for everyone in the community?'))return
+          click.currentTarget.disabled=true
+          try{
+            await checked(db.from('community_group_events').delete().eq('id',event.id))
+            announce('Activity cancelled.')
+            await loadGroupActivity(group)
+          }catch(error){
+            announce(error.message||'Could not cancel the activity. Please try again.')
+            click.currentTarget.disabled=false
+          }
+        },'secondary'))
+      }
       section.append(card)
     }
     section.append(button('Refresh activities',()=>loadGroupActivity(group),'secondary'))
@@ -305,12 +319,13 @@ if(root){
     const overview=element('div','','community-group-overview')
     const copy=element('div')
     copy.append(element('span',categoryLabels[selectedGroup.category]||'Community','community-category'),element('h3',selectedGroup.name),element('p',selectedGroup.description))
-    const join=button(joinedGroupIds.has(selectedGroup.id)?'Leave community':'Join community',async event=>{
+    const founder=user?.id===selectedGroup.created_by
+    const join=founder?element('span','Organizer','community-organizer'):button(joinedGroupIds.has(selectedGroup.id)?'Leave community':'Join community',async event=>{
       event.currentTarget.disabled=true
       await changeMembership(selectedGroup)
       if(selectedGroup) renderGroupDetail()
     },'primary')
-    join.disabled=!db||!groupsReady
+    if(!founder)join.disabled=!db||!groupsReady
     const actions=element('div','','row community-group-actions')
     actions.append(join)
     if(joinedGroupIds.has(selectedGroup.id))actions.append(button('Share a story or photo',()=>{
