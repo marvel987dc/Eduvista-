@@ -13,6 +13,14 @@ const starterGroups = [
   {slug:'reading',name:'Reading Circle',description:'Swap book recommendations, find your next read and make space for thoughtful conversations.',icon:'📚'},
   {slug:'music',name:'Music',description:'Discover new sounds, share playlists and connect with students who love making or listening to music.',icon:'🎵'}
 ]
+const groupIcons = {sport:'🎾',study:'📚',hobby:'✨',arts:'🎵',other:'🤝'}
+const slugIcons = {running:'🏃'}
+const categoryLabels = {sport:'Sports',study:'Study',hobby:'Hobbies',arts:'Music & arts',other:'Interests'}
+const exampleScenes = {
+  tennis:['🎾','A friendly game after class'], basketball:['🏀','A pickup game with new friends'],
+  running:['🏃','A weekend run together'], music:['🎸','Sharing music after class'],
+  reading:['📖','Finding the next great read']
+}
 const labels = {experience:'Experience',review:'University review',advice:'Advice',question:'Question'}
 const schoolName = slug=>schools.find(s=>s.slug===slug)?.name || 'Canada'
 const element = (tag,text='',className='')=>{
@@ -47,6 +55,8 @@ if(root){
   const groupDetail=root.querySelector('#community-group-detail')
   const groupFilter=root.querySelector('#forum-group')
   const groupSelect=editor?.querySelector('select[name=group_id]')
+  const createToggle=root.querySelector('#community-create-toggle')
+  const createForm=root.querySelector('#community-create-form')
   const more=root.querySelector('#forum-more')
   let user=null
   let posts=[]
@@ -62,6 +72,11 @@ if(root){
   let hasMorePosts=false
   let hasMoreMembers=false
   let loadingPosts=false
+  let messages=[]
+  let events=[]
+  let chatTimer=null
+  let activeGroupChannel=null
+  let groupRequest=0
   let postRequest=0
   const announce=text=>status.textContent=text
   const fail=()=>announce('Something went wrong. Please try again.')
@@ -90,11 +105,11 @@ if(root){
       const cards=groups.map(group=>{
         const card=button('',()=>selectGroup(group),'community-group-card')
         card.setAttribute('aria-pressed',String(selectedGroup?.id===group.id))
-        const icon=element('span',group.icon,'community-group-icon')
+        const icon=element('span',slugIcons[group.slug]||starterGroups.find(item=>item.slug===group.slug)?.icon||groupIcons[group.category]||'🤝','community-group-icon')
         icon.setAttribute('aria-hidden','true')
         const copy=element('span','','community-group-copy')
         const summary=groupsReady?`${group.member_count||0} members${joinedGroupIds.has(group.id)?' · Joined':''}`:'Community preview'
-        copy.append(element('strong',group.name),element('small',summary))
+        copy.append(element('strong',group.name),element('small',`${categoryLabels[group.category]||'Interests'} · ${summary}`))
         card.append(icon,copy)
         return card
       })
@@ -120,6 +135,167 @@ if(root){
     }
     return list
   }
+  function safeMapLink(value){
+    if(!value) return null
+    try{
+      const url=new URL(value)
+      const host=url.hostname.toLowerCase()
+      const mapHost=host==='maps.app.goo.gl'||host==='maps.apple.com'||host==='www.openstreetmap.org'||
+        /^maps\.google\.[a-z.]+$/.test(host)||(/^www\.google\.[a-z.]+$/.test(host)&&url.pathname.startsWith('/maps'))
+      return url.protocol==='https:'&&mapHost?url.href:null
+    }catch{return null}
+  }
+  function renderGallery(group){
+    const section=element('section','','community-gallery')
+    section.append(element('h4','Community moments'))
+    const gallery=element('div','','community-gallery-grid')
+    const photos=posts.filter(post=>post.group_id===group.id&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(post.photo_data||'')).slice(0,3)
+    for(const photo of photos){
+      const image=element('img','','community-gallery-photo')
+      image.src=photo.photo_data
+      image.alt='Community photo shared by '+photo.author_name
+      image.loading='lazy'
+      gallery.append(image)
+    }
+    if(!photos.length){
+      const scene=exampleScenes[group.slug]||[groupIcons[group.category]||'🤝','Your next shared moment']
+      const image=element('img','','community-gallery-photo')
+      image.src=root.dataset.campusPhoto
+      image.alt='Illustrative Canadian campus scene'
+      image.loading='lazy'
+      gallery.append(image,element('div',scene[0]+'\n'+scene[1],'community-gallery-example'))
+      section.append(element('p','Illustrative preview. Members can share their own photos in group posts below.','community-public-note'))
+    }
+    section.append(gallery)
+    return section
+  }
+  function renderEvents(group){
+    const section=element('section','','community-activity')
+    section.append(element('h4','Upcoming meetups & activities'))
+    const upcoming=events.filter(event=>new Date(event.starts_at).getTime()>=Date.now()).slice(0,6)
+    if(!upcoming.length){
+      section.append(element('p','No upcoming activities yet. Members can plan the first one.','community-empty'))
+      if(exampleScenes[group.slug]){
+        const idea=element('div','','community-event community-event-example')
+        idea.append(element('span','MEETUP IDEA · EXAMPLE','community-category'),element('strong',exampleScenes[group.slug][1]),element('p','Choose a public meeting place and time together in the group chat.'))
+        section.append(idea)
+      }
+    }
+    for(const event of upcoming){
+      const card=element('article','','community-event')
+      const when=element('time',new Date(event.starts_at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))
+      when.dateTime=event.starts_at
+      card.append(when,element('strong',event.title))
+      if(event.description) card.append(element('p',event.description))
+      if(event.location_name) card.append(element('span','📍 '+event.location_name))
+      const href=safeMapLink(event.location_url)
+      if(href) card.append(anchor('View meeting place on map ↗',href))
+      section.append(card)
+    }
+    section.append(button('Refresh activities',()=>loadGroupActivity(group),'secondary'))
+    if(joinedGroupIds.has(group.id)){
+      const form=element('form','','community-event-form')
+      const heading=element('h5','Plan an activity')
+      const title=Object.assign(element('input'),{name:'title',required:true,maxLength:100,placeholder:'e.g. Saturday tennis at the park'})
+      const date=Object.assign(element('input'),{name:'starts_at',type:'datetime-local',required:true})
+      date.setAttribute('aria-label','Date and time')
+      const description=Object.assign(element('textarea'),{name:'description',maxLength:500,placeholder:'What should everyone bring? (optional)'})
+      const place=Object.assign(element('input'),{name:'location_name',maxLength:120,placeholder:'Meeting place (optional)'})
+      const map=Object.assign(element('input'),{name:'location_url',type:'url',maxLength:500,placeholder:'https://maps.google.com/... (optional)'})
+      const submit=Object.assign(element('button','Create activity','primary'),{type:'submit'})
+      form.append(heading,title,date,description,place,map,submit)
+      form.onsubmit=async e=>{
+        e.preventDefault()
+        const starts_at=new Date(date.value)
+        if(!Number.isFinite(starts_at.getTime())||starts_at.getTime()<=Date.now()){
+          announce('Choose a future date and time for your activity.')
+          return
+        }
+        if(map.value.trim()&&!safeMapLink(map.value.trim())){announce('Use a Google Maps, Apple Maps or OpenStreetMap link.');return}
+        submit.disabled=true
+        try{
+          await checked(db.from('community_group_events').insert({group_id:group.id,title:title.value.trim(),description:description.value.trim(),location_name:place.value.trim()||null,location_url:map.value.trim()||null,starts_at:starts_at.toISOString()}))
+          announce('Your activity is ready. Invite the group in chat!')
+          await loadGroupActivity(group)
+        }catch(error){announce(error.message||'Could not create this activity. Please try again.')}
+        finally{submit.disabled=false}
+      }
+      section.append(form)
+    }else section.append(element('p','Join this community to host an activity.','community-public-note'))
+    return section
+  }
+  function chatHistory(area){
+    area.replaceChildren()
+    if(!messages.length){area.append(element('p','No messages yet. Say hello to the group!','community-empty'));return}
+    for(const message of messages){
+      const item=element('article','','community-chat-message'+(message.author===user?.id?' mine':''))
+      item.append(element('strong',message.author_name),element('p',message.body),element('time',new Date(message.created_at).toLocaleString([], {dateStyle:'short',timeStyle:'short'})))
+      area.append(item)
+    }
+    area.scrollTop=area.scrollHeight
+  }
+  function renderChat(group){
+    const section=element('section','','community-activity community-chat')
+    section.append(element('h4','Group chat'))
+    if(!joinedGroupIds.has(group.id)){
+      section.append(element('p','Join to read and write messages with this community.','community-empty'))
+      return section
+    }
+    const history=element('div','','community-chat-history')
+    history.setAttribute('role','log')
+    history.setAttribute('aria-label','Group messages')
+    chatHistory(history)
+    const form=element('form','','community-chat-composer')
+    const input=Object.assign(element('textarea'),{required:true,maxLength:1000,rows:2,placeholder:'Say hello or suggest a meetup.'})
+    input.setAttribute('aria-label','Message the group')
+    const send=Object.assign(element('button','Send','primary'),{type:'submit'})
+    form.append(input,send)
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      const body=input.value.trim()
+      if(!body)return
+      send.disabled=true
+      try{
+        await checked(db.from('community_group_messages').insert({group_id:group.id,body}))
+        input.value=''
+        await loadGroupMessages(group)
+        input.focus()
+      }catch(error){announce(error.message||'Could not send this message. Please try again.')}
+      finally{send.disabled=false}
+    }
+    section.append(history,form,button('Refresh chat',()=>loadGroupMessages(group),'secondary'))
+    return section
+  }
+  async function loadGroupMessages(group){
+    if(selectedGroup?.id!==group.id||!joinedGroupIds.has(group.id)) return
+    try{
+      const rows=await checked(db.from('community_group_messages').select('id,author,author_name,body,created_at').eq('group_id',group.id).order('created_at',{ascending:false}).limit(100))
+      if(selectedGroup?.id!==group.id||!joinedGroupIds.has(group.id))return
+      messages=rows.reverse()
+      const history=groupDetail?.querySelector('.community-chat-history')
+      if(history) chatHistory(history)
+    }catch(error){announce(error.message||'Group messages could not load.')}
+  }
+  async function loadGroupActivity(group){
+    const request=++groupRequest
+    try{
+      const rows=await checked(db.from('community_group_events').select('id,title,description,location_name,location_url,starts_at,created_by').eq('group_id',group.id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(20))
+      if(request!==groupRequest||selectedGroup?.id!==group.id)return
+      events=rows
+      renderGroupDetail()
+      if(joinedGroupIds.has(group.id)) await loadGroupMessages(group)
+    }catch(error){announce(error.message||'Group activities could not load.')}
+  }
+  function watchGroupMessages(group){
+    if(activeGroupChannel) db.removeChannel(activeGroupChannel)
+    activeGroupChannel=null
+    if(chatTimer)clearInterval(chatTimer)
+    if(!db||!group?.id||!joinedGroupIds.has(group.id))return
+    activeGroupChannel=db.channel('group-chat:'+group.id)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'community_group_messages',filter:'group_id=eq.'+group.id},()=>loadGroupMessages(group))
+      .subscribe()
+    chatTimer=setInterval(()=>{if(!document.hidden)loadGroupMessages(group)},20000)
+  }
   function renderGroupDetail(){
     if(!groupDetail) return
     if(!selectedGroup){
@@ -128,16 +304,25 @@ if(root){
     }
     const overview=element('div','','community-group-overview')
     const copy=element('div')
-    copy.append(element('h3',selectedGroup.name),element('p',selectedGroup.description))
+    copy.append(element('span',categoryLabels[selectedGroup.category]||'Community','community-category'),element('h3',selectedGroup.name),element('p',selectedGroup.description))
     const join=button(joinedGroupIds.has(selectedGroup.id)?'Leave community':'Join community',async event=>{
       event.currentTarget.disabled=true
       await changeMembership(selectedGroup)
       if(selectedGroup) renderGroupDetail()
     },'primary')
     join.disabled=!db||!groupsReady
-    overview.append(copy,join)
+    const actions=element('div','','row community-group-actions')
+    actions.append(join)
+    if(joinedGroupIds.has(selectedGroup.id))actions.append(button('Share a story or photo',()=>{
+      editor.hidden=false
+      groupSelect.value=selectedGroup.id
+      editor.scrollIntoView({behavior:'smooth',block:'center'})
+      editor.querySelector('input[name=title]').focus()
+    },'secondary'))
+    overview.append(copy,actions)
     const stats=element('div','','community-group-stats')
     stats.append(element('span',`${selectedGroup.member_count||0} members`),element('span',`${teamRoster.length} team members`))
+    if(selectedGroup.location_name)stats.append(element('span','📍 '+selectedGroup.location_name))
     const note=element('p',groupsReady?'Joining makes your display name visible in this community’s public member list. Students from every college and study location are welcome.':'Live membership, team rosters and joining require the community database migration.','community-public-note')
     const rosters=element('div','','community-group-rosters')
     const team=element('section')
@@ -146,10 +331,14 @@ if(root){
     members.append(element('h4',`Members (${selectedGroup.member_count||0})`),renderPeople(roster))
     if(hasMoreMembers) members.append(button('Load more members',()=>loadRoster(selectedGroup,rosterOffset+50),'secondary'))
     rosters.append(team,members)
-    groupDetail.replaceChildren(overview,stats,note,rosters)
+    const map=safeMapLink(selectedGroup.location_url)
+    if(map)stats.append(anchor('See usual meeting place ↗',map))
+    const experiences=element('div','','community-experiences')
+    experiences.append(renderGallery(selectedGroup),renderEvents(selectedGroup),renderChat(selectedGroup))
+    groupDetail.replaceChildren(overview,stats,note,rosters,experiences)
   }
   async function loadGroups(){
-    const rows=await checked(db.from('community_groups').select('id,slug,name,description,sort_order').order('sort_order'))
+    const rows=await checked(db.from('community_groups').select('id,slug,name,description,sort_order,category,created_by,location_name,location_url,created_at').order('sort_order',{nullsFirst:false}).order('created_at'))
     groups=rows.map(row=>({...row,icon:starterGroups.find(group=>group.slug===row.slug)?.icon||'✦',member_count:0}))
     const [counts,mine]=await Promise.all([
       Promise.all(groups.map(async group=>{
@@ -203,6 +392,9 @@ if(root){
       return
     }
     selectedGroup=group
+    groupRequest++
+    messages=[]
+    events=[]
     roster=[]
     teamRoster=[]
     rosterCount=0
@@ -211,7 +403,8 @@ if(root){
     renderGroupDetail()
     if(groupFilter) groupFilter.value=group.id||''
     if(groupsReady&&group.id) loadRoster(group)
-    await loadPosts(true)
+    watchGroupMessages(group)
+    await Promise.all([loadPosts(true),loadGroupActivity(group)])
   }
   async function changeMembership(group){
     if(!db||!groupsReady||!group.id){
@@ -236,7 +429,11 @@ if(root){
       }
       announce(joining?`You joined ${group.name}.`:`You left ${group.name}.`)
       await loadGroups()
-      if(selectedGroup) await loadRoster(selectedGroup)
+      if(selectedGroup){
+        if(!joining)messages=[]
+        watchGroupMessages(selectedGroup)
+        await Promise.all([loadRoster(selectedGroup),loadGroupActivity(selectedGroup)])
+      }
     }catch(error){
       announce(error instanceof Error?error.message:'Could not update your community membership. Please try again.')
     }
@@ -351,6 +548,7 @@ if(root){
       posts=[...posts,...batch]
       hasMorePosts=batch.length===30
       draw()
+      if(selectedGroup)renderGroupDetail()
       return true
     }catch{
       if(request===postRequest) announce('Community posts could not load. Please try again.')
@@ -417,6 +615,38 @@ if(root){
     editor.hidden=false
     editor.querySelector('input[name=title]').focus()
   })
+  createToggle?.addEventListener('click',()=>{
+    if(!db||!groupsReady){announce('Connect Supabase and apply the interactive community migration to create groups.');return}
+    if(!user){location.href='/account/';return}
+    createForm.hidden=!createForm.hidden
+    if(!createForm.hidden)createForm.elements.name.focus()
+  })
+  root.querySelector('#community-create-cancel')?.addEventListener('click',()=>{createForm.hidden=true})
+  createForm?.addEventListener('submit',async event=>{
+    event.preventDefault()
+    if(!user||!groupsReady)return
+    const submit=createForm.querySelector('button[type=submit]')
+    const name=createForm.elements.name.value.trim()
+    const description=createForm.elements.description.value.trim()
+    const category=createForm.elements.category.value
+    const location_name=createForm.elements.location_name.value.trim()||null
+    const location_url=createForm.elements.location_url.value.trim()||null
+    if(!name||!description||!Object.hasOwn(categoryLabels,category))return
+    if(location_url&&!safeMapLink(location_url)){announce('Use a Google Maps, Apple Maps or OpenStreetMap link.');return}
+    submit.disabled=true
+    try{
+      const profile=await checked(db.from('profiles').select('name').eq('id',user.id).single())
+      if(!profile.name?.trim()){announce('Add a display name in your account before creating a community.');return}
+      const created=await checked(db.from('community_groups').insert({name,description,category,location_name,location_url}).select('id').single())
+      createForm.reset()
+      createForm.hidden=true
+      await loadGroups()
+      const group=groups.find(item=>item.id===created.id)
+      if(group)await selectGroup(group)
+      announce('Your community is ready. Invite others to join and plan an activity!')
+    }catch(error){announce(error.message||'Could not create the community. Please try again.')}
+    finally{submit.disabled=false}
+  })
   root.querySelector('#forum-cancel')?.addEventListener('click',()=>{editor.hidden=true})
   editor?.elements.category.addEventListener('change',()=>{
     const isReview=editor.elements.category.value==='review'
@@ -458,6 +688,11 @@ if(root){
     if(group) selectGroup(group)
     else{
       selectedGroup=null
+      groupRequest++
+      if(chatTimer)clearInterval(chatTimer)
+      if(activeGroupChannel){db.removeChannel(activeGroupChannel);activeGroupChannel=null}
+      messages=[]
+      events=[]
       roster=[]
       renderGroups()
       renderGroupDetail()

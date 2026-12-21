@@ -25,10 +25,6 @@ To grant institutional staff access, verify their relationship independently, an
 
 Students can register, opt into discovery, save real profiles and send participant-only messages. Demo student photos and stories are illustrative and cannot receive messages. News is a curated snapshot and shows campus posts only for the selected school.
 
-## Live messaging
-
-Apply `supabase/migrations/20261215050000_student_chat_realtime.sql` after the member onboarding migration. In Supabase Dashboard → Realtime Settings, disable **Allow public access** so private presence channels are enforced. The chat then shows presence only to the two participants in that conversation, and incoming messages update live. Presence means the student currently has that conversation open.
-
 Optional Gemini setup: see [docs/assistant.md](docs/assistant.md). The default assistant uses sources bundled with the application.
 
 ## Checks
@@ -46,5 +42,11 @@ Apply `supabase/migrations/20261215030000_student_profiles.sql` after the forum 
 ## Student membership
 
 Apply `supabase/migrations/20261215040000_member_onboarding.sql` after the detailed profile migration. In Authentication → URL Configuration, add http://localhost:4321/join/ to the allowed redirects. A registered student can complete the three-step onboarding at /join/ and explicitly publish the profile, including up to six compressed photos. The first photo is their avatar. A member can use /member/ to view incoming messages, community posts, news and edit their profile. Public membership allows signed-out visitors to view public profile details and photos; optional contact information is available only to authorized signed-in viewers. Google Maps links are plain search links.
+
+## Interactive communities
+
+The Community page helps students find people through shared interests. Visitors can browse group descriptions, public member rosters, photos shared in group posts, and upcoming meetups. Signed-in students can join, chat with current members, and create activities. A student with a display name can create a group and becomes its organizer. The initial gallery and meetup ideas are labeled examples until members contribute real content.
+
+Apply `supabase/migrations/20261221000000_community_groups_interactive.sql` after `20261216000000_community_groups.sql` to enable group creation, chat, and events. For existing databases, apply only the new migration. See [docs/community-groups.md](docs/community-groups.md) for setup and authorization details.
 
 No deployment configured.
