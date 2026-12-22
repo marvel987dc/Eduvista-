@@ -239,45 +239,116 @@ if(root){
     return section
   }
   function chatHistory(area){
-    area.replaceChildren()
-    if(!messages.length){area.append(element('p','No messages yet. Say hello to the group!','community-empty'));return}
-    for(const message of messages){
-      const item=element('article','','community-chat-message'+(message.author===user?.id?' mine':''))
-      item.append(element('strong',message.author_name),element('p',message.body),element('time',new Date(message.created_at).toLocaleString([], {dateStyle:'short',timeStyle:'short'})))
-      area.append(item)
+    const existing=[...area.querySelectorAll('.community-chat-message')]
+    const existingIds=existing.map(item=>item.dataset.messageId)
+    if(!messages.length){
+      if(existing.length) area.replaceChildren()
+      if(!area.querySelector('.community-chat-empty')){
+        area.append(element('p','No messages yet. Say hello to the group!','community-chat-empty'))
+      }
+      return
     }
-    area.scrollTop=area.scrollHeight
+    const appendOnly=existingIds.length<=messages.length&&existingIds.every((id,index)=>id===messages[index].id)
+    if(appendOnly&&existingIds.length===messages.length) return
+    const keepAtBottom=area.scrollHeight-area.scrollTop-area.clientHeight<80
+    const previousScrollTop=area.scrollTop
+    let rows=messages
+    let previousDay=''
+    if(appendOnly){
+      area.querySelector('.community-chat-empty')?.remove()
+      if(existingIds.length) previousDay=new Date(messages[existingIds.length-1].created_at).toDateString()
+      rows=messages.slice(existingIds.length)
+    }else{
+      area.replaceChildren()
+    }
+    for(const message of rows){
+      const date=new Date(message.created_at)
+      const day=date.toDateString()
+      if(day!==previousDay){
+        area.append(element('span',date.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'}),'community-chat-date'))
+        previousDay=day
+      }
+      const mine=message.author===user?.id
+      const row=element('div','','community-chat-row'+(mine?' mine':''))
+      if(!mine){
+        const avatar=element('span',initials(message.author_name).slice(0,2).toUpperCase()||'S','community-chat-avatar')
+        avatar.setAttribute('aria-hidden','true')
+        row.append(avatar)
+      }
+      const bubble=element('article','','community-chat-message'+(mine?' mine':''))
+      bubble.dataset.messageId=message.id
+      if(!mine) bubble.append(element('strong',message.author_name,'community-chat-author'))
+      bubble.append(element('p',message.body),element('time',date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})))
+      row.append(bubble)
+      area.append(row)
+    }
+    area.scrollTop=keepAtBottom?area.scrollHeight:previousScrollTop
   }
   function renderChat(group){
     const section=element('section','','community-activity community-chat')
-    section.append(element('h4','Group chat'))
+    const heading=element('div','','community-chat-header')
+    const avatar=element('span',slugIcons[group.slug]||groupIcons[group.category]||'🤝','community-chat-group-avatar')
+    avatar.setAttribute('aria-hidden','true')
+    const identity=element('div','','community-chat-group-identity')
+    identity.append(element('strong',group.name),element('span',`${group.member_count||0} members · Group chat`))
+    const refresh=button('↻',()=>loadGroupMessages(group),'community-chat-refresh')
+    refresh.setAttribute('aria-label','Refresh group messages')
+    refresh.title='Refresh messages'
+    heading.append(avatar,identity,refresh)
+    section.append(heading)
     if(!joinedGroupIds.has(group.id)){
-      section.append(element('p','Join to read and write messages with this community.','community-empty'))
+      section.append(element('p','Join this community to read and chat with its members.','community-chat-locked'))
       return section
     }
     const history=element('div','','community-chat-history')
     history.setAttribute('role','log')
-    history.setAttribute('aria-label','Group messages')
+    history.setAttribute('aria-label',`Messages in ${group.name}`)
+    history.setAttribute('aria-live','polite')
     chatHistory(history)
     const form=element('form','','community-chat-composer')
-    const input=Object.assign(element('textarea'),{required:true,maxLength:1000,rows:2,placeholder:'Say hello or suggest a meetup.'})
+    const input=Object.assign(element('textarea'),{required:true,maxLength:1000,rows:1,placeholder:'Write a message…'})
     input.setAttribute('aria-label','Message the group')
-    const send=Object.assign(element('button','Send','primary'),{type:'submit'})
+    const send=element('button','','primary community-chat-send')
+    send.type='submit'
+    const sendIcon=element('span','➤','community-chat-send-icon')
+    sendIcon.setAttribute('aria-hidden','true')
+    const sendLabel=element('span','Send')
+    send.append(sendIcon,sendLabel)
+    send.disabled=true
     form.append(input,send)
-    form.onsubmit=async e=>{
-      e.preventDefault()
+    const updateComposer=()=>{
+      input.style.height='auto'
+      input.style.height=Math.min(input.scrollHeight,128)+'px'
+      send.disabled=!input.value.trim()||send.dataset.sending==='true'
+    }
+    input.addEventListener('input',updateComposer)
+    input.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&!event.shiftKey){
+        event.preventDefault()
+        form.requestSubmit()
+      }
+    })
+    form.onsubmit=async event=>{
+      event.preventDefault()
       const body=input.value.trim()
       if(!body)return
       send.disabled=true
+      send.dataset.sending='true'
+      sendLabel.textContent='Sending…'
       try{
         await checked(db.from('community_group_messages').insert({group_id:group.id,body}))
         input.value=''
+        input.style.height='auto'
         await loadGroupMessages(group)
         input.focus()
       }catch(error){announce(error.message||'Could not send this message. Please try again.')}
-      finally{send.disabled=false}
+      finally{
+        send.dataset.sending='false'
+        sendLabel.textContent='Send'
+        updateComposer()
+      }
     }
-    section.append(history,form,button('Refresh chat',()=>loadGroupMessages(group),'secondary'))
+    section.append(history,form,element('p','Press Enter to send · Shift + Enter for a new line','community-chat-hint'))
     return section
   }
   async function loadGroupMessages(group){
